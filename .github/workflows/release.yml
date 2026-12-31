@@ -115,15 +115,22 @@ jobs:
 
       - name: Setup Android SDK & NDK
         run: |
-          SDKMANAGER=$(find "${ANDROID_HOME}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER=$(find "${SDK_ROOT}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: sdkmanager not found under ${ANDROID_HOME}/cmdline-tools" >&2
+            echo "ERROR: sdkmanager not found under ${SDK_ROOT}/cmdline-tools" >&2
             exit 1
           fi
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "platform-tools" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          NDK_DIR="${SDK_ROOT}/ndk/27.2.12479018"
+          test -d "${NDK_DIR}/toolchains/llvm/prebuilt" || { echo "ERROR: invalid NDK at ${NDK_DIR}" >&2; exit 1; }
+          echo "ANDROID_HOME=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=${NDK_DIR}" >> "$GITHUB_ENV"
           echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-          echo "${ANDROID_HOME}/platform-tools" >> "$GITHUB_PATH"
+          echo "${SDK_ROOT}/platform-tools" >> "$GITHUB_PATH"
 
       - name: Setup Rust with Android targets
         uses: dtolnay/rust-toolchain@stable
@@ -134,9 +141,8 @@ jobs:
         run: npm ci
 
       - name: Build Android APK (arm64-v8a)
-        env:
-          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
+          echo "Using ANDROID_HOME=${ANDROID_HOME} NDK_HOME=${NDK_HOME}"
           npx tauri android init --ci
           bash src-tauri/android-extras/patch-android-manifest.sh
           npx tauri android build --apk --target aarch64

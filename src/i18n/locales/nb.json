@@ -45,7 +45,30 @@
     "updates": "Oppdateringer",
     "settings": "Innstillinger",
     "work": "Arbeid",
-    "configuration": "Konfigurasjon"
+    "configuration": "Konfigurasjon",
+    "android": "Android & Nettbrett"
+  },
+  "commandPalette": {
+    "placeholder": "Søk i apper, filer, prosjekter eller handlinger...",
+    "appsGroup": "Apper",
+    "filesGroup": "Nylige filer",
+    "projectsGroup": "Prosjekter",
+    "actionsGroup": "Hurtighandlinger",
+    "empty": "Ingen treff for «{{query}}»",
+    "hint": "Bruk ↑↓ og Enter • Esc for å lukke",
+    "actionCheckUpdates": "Se etter oppdateringer",
+    "actionToggleTheme": "Bytt fargetema",
+    "actionNewProject": "Gå til Prosjekter"
+  },
+  "mobileGuide": {
+    "title": "Mobil & nettbrett",
+    "stylusBadge": "Lenovo Tab Pen Plus klar",
+    "offlineWeb": "Offline nettversjon"
+  },
+  "theme": {
+    "oled": "OLED",
+    "accent": "Aksentfarge",
+    "accentDesc": "Velg signaturfarge for knapper, markeringer og aktive faner."
   },
   "home": {
     "title": "Hjem",
@@ -280,11 +303,17 @@
     "openvtuber": "Åpen kildekode ansikts- og hodesporing for VRM-avatarer, skreddersydd for direktesending og VTubing.",
     "pyngtuber": "Lettbeint 2D-reaktiv PNGtuber-applikasjon som animerer avataren din automatisk til stemmelyd.",
     "open-llm-vtuber": "Interaktiv samtalebasert AI-VTuber med talegjenkjenning, LLM-intelligens og leppesynkronisering for VRM/Live2D.",
-    "obs": "Bransjestandarden for videoopptak, skjermopptak og profesjonell direktesending til alle plattformer."
+    "obs": "Bransjestandarden for videoopptak, skjermopptak og profesjonell direktesending til alle plattformer.",
+    "anicraft": "2D vektor- og bildeanimasjon med tidslinje, onion skinning og eksport.",
+    "texturecraft": "3D-teksturmaling, PBR-kart, smarte lag og eksport til Blender/spillmotorer.",
+    "materialcraft": "Node-basert prosedyrell materialgenerering for PBR-overflater og teksturer."
   },
   "appCategories": {
     "photocraft": "Foto & Retusjering",
     "vectorcraft": "Vektor & Grafikk",
+    "anicraft": "2D Animasjon",
+    "texturecraft": "3D Tekstur",
+    "materialcraft": "Materialer & PBR",
     "filmcraft": "Video & VFX",
     "lightcraft": "Foto & Bibliotek",
     "pdfcraft": "PDF & Dokumenter",

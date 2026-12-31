@@ -7,22 +7,21 @@ interface BrandLogoProps {
 
 /**
  * BrandLogo component
- * To easily replace this logo with your own custom logo:
- * Simply replace the file 'public/logo.svg' or add 'public/logo.png' in the project!
+ * To replace the logo across the entire app, README, and all OS/Android icons,
+ * simply run: ./scripts/update-logo.sh path/to/new-logo.png
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({ className = 'w-7 h-7', size = 28 }) => {
-  const [imgError, setImgError] = useState(false);
+  const [stage, setStage] = useState<'png' | 'svg' | 'inline'>('png');
 
-  // If a custom image exists in public/ (e.g. /logo.svg), it is loaded directly
-  if (!imgError) {
+  if (stage === 'png' || stage === 'svg') {
     return (
       <img
-        src="/logo.svg"
+        src={stage === 'png' ? '/logo.png' : '/logo.svg'}
         alt="OpenArt Hub Logo"
         width={size}
         height={size}
-        className={`${className} object-contain rounded-md flex-shrink-0 transition-transform hover:scale-105`}
-        onError={() => setImgError(true)}
+        className={`${className} object-contain rounded-lg flex-shrink-0 transition-transform hover:scale-105`}
+        onError={() => setStage(stage === 'png' ? 'svg' : 'inline')}
       />
     );
   }

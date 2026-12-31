@@ -10,6 +10,9 @@ import { UpdateNotificationModal } from './components/UpdateNotificationModal';
 import { SettingsView } from './components/SettingsView';
 import { FirstTimeSetupModal } from './components/FirstTimeSetupModal';
 import { ChangelogModal } from './components/ChangelogModal';
+import { CommandPalette } from './components/CommandPalette';
+import { InstallQueueDrawer } from './components/InstallQueueDrawer';
+import { MobileCompanionModal } from './components/MobileCompanionModal';
 import {
   AppReleaseInfo,
   ColorPalette,
@@ -21,6 +24,7 @@ import {
   ScannerSettings,
 } from './types';
 import {
+  HUB_FALLBACK_VERSION,
   checkGithubReleases,
   checkHubAppUpdate,
   createSmartProject,
@@ -38,18 +42,30 @@ import {
   uninstallApp,
   logClientDiagnostic,
 } from './services/tauri';
+import { getStoredTheme, setTheme, ThemeMode } from './services/theme';
 import { CheckCircle2, AlertCircle, Copy, Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useInstallQueue } from './services/installQueue';
 
 const RECENT_APPS_KEY = 'openart_recent_launched_apps';
 const SNOOZE_PREFIX = 'openart_snoozed_update_';
+const SIDEBAR_COLLAPSED_KEY = 'openart_sidebar_collapsed';
 
 export function App() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<HubTab>('home');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [showMobileGuide, setShowMobileGuide] = useState(false);
+
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [apps, setApps] = useState<AppReleaseInfo[]>([]);
   const [projects, setProjects] = useState<SmartProject[]>([]);
@@ -60,8 +76,8 @@ export function App() {
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [progressMap, setProgressMap] = useState<Record<string, DownloadProgressPayload>>({});
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'info' | 'error' } | null>(null);
+  const [toastCopied, setToastCopied] = useState(false);
 
-  // Track recently launched app IDs for Quick Launch
   const [recentLaunchedAppIds, setRecentLaunchedAppIds] = useState<string[]>(() => {
     try {
       const stored = localStorage.getItem(RECENT_APPS_KEY);
@@ -71,18 +87,13 @@ export function App() {
     }
   });
 
-  // App pending update notification popup
   const [notifyingUpdateApp, setNotifyingUpdateApp] = useState<AppReleaseInfo | null>(null);
   const [hubUpdate, setHubUpdate] = useState<HubUpdateInfo | null>(null);
-
-  // First-time onboarding popup (only on first install, NOT on updates)
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const [onboardingSettings, setOnboardingSettings] = useState<ScannerSettings | null>(null);
-
-  // Changelog / What's New modal for updates
-  const CURRENT_HUB_VERSION = '1.0.14';
   const [showChangelogModal, setShowChangelogModal] = useState(false);
-  const [toastCopied, setToastCopied] = useState(false);
+
+  const hubVersion = systemInfo?.hub_version || hubUpdate?.currentVersion || HUB_FALLBACK_VERSION;
 
   const showToast = (text: string, type: 'success' | 'info' | 'error' = 'success') => {
     setToastCopied(false);
@@ -95,13 +106,44 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  const cycleTheme = useCallback(() => {
+    const order: ThemeMode[] = ['dark', 'oled', 'light', 'system'];
+    const curr = getStoredTheme();
+    const next = order[(order.indexOf(curr) + 1) % order.length];
+    setTheme(next);
+    showToast(`Tema: ${next.toUpperCase()}`, 'info');
+  }, []);
+
   const markAppLaunched = useCallback((appId: string) => {
     setRecentLaunchedAppIds((prev) => {
       const updated = [appId, ...prev.filter((id) => id !== appId)].slice(0, 10);
       try {
         localStorage.setItem(RECENT_APPS_KEY, JSON.stringify(updated));
       } catch {
-        // Non-critical
+        // ignore
       }
       return updated;
     });
@@ -113,7 +155,7 @@ export function App() {
       const recents = await discoverAllRecentFiles();
       setRecentFiles(recents);
     } catch {
-      // Non-critical
+      // ignore
     } finally {
       setIsRefreshingRecent(false);
     }
@@ -122,15 +164,15 @@ export function App() {
   const createHubReleaseInfo = (hubInfo: HubUpdateInfo): AppReleaseInfo => ({
     app_id: 'openart-hub',
     app_name: 'OpenArt Hub',
-    alternative_to: 'Creative Suite Desktop Hub',
-    description: 'Hovedapplikasjon og launcher for ArtCraft-økosystemet med nylige filer og prosjektbehandling.',
-    category: 'Kreativ Hub & Studio',
+    alternative_to: 'Creative Suite Hub',
+    description: 'Lokal kreativ hub for installasjon, oppdatering og prosjekter.',
+    category: 'Kreativ Hub',
     color_accent: '#6366f1',
     icon_name: 'Sliders',
     file_types: [],
     latest_version: hubInfo.latestVersion,
     release_name: hubInfo.releaseName || `OpenArt Hub ${hubInfo.latestVersion}`,
-    release_notes: hubInfo.releaseNotes || 'Optimaliseringer, forbedret filskanning og stabilitet.',
+    release_notes: hubInfo.releaseNotes || 'Nye funksjoner, bedre design og ytelsesforbedringer.',
     published_at: hubInfo.publishedAt,
     native_download_url: hubInfo.downloadUrl || undefined,
     native_asset_name: hubInfo.assetName || undefined,
@@ -142,7 +184,6 @@ export function App() {
 
   const checkForUpdatePrompts = useCallback(
     (appList: AppReleaseInfo[], hubInfo?: HubUpdateInfo | null, isManual = false): AppReleaseInfo | null => {
-      // 1. Prioritize Hub's own update if available
       if (hubInfo?.updateAvailable) {
         const snoozeKey = `${SNOOZE_PREFIX}openart_hub_${hubInfo.latestVersion}`;
         const isSnoozed = !isManual && sessionStorage.getItem(snoozeKey) === 'true';
@@ -152,24 +193,19 @@ export function App() {
           return hubRel;
         }
       }
-
-      // 2. Check installed apps
       const updateCandidate = appList.find((a) => {
         if (a.status !== 'UpdateAvailable') return false;
         if (isManual) return true;
         try {
-          const snoozeKey = `${SNOOZE_PREFIX}${a.app_id}_${a.latest_version}`;
-          return sessionStorage.getItem(snoozeKey) !== 'true';
+          return sessionStorage.getItem(`${SNOOZE_PREFIX}${a.app_id}_${a.latest_version}`) !== 'true';
         } catch {
           return false;
         }
       });
-
       if (updateCandidate) {
         setNotifyingUpdateApp(updateCandidate);
         return updateCandidate;
       }
-
       return null;
     },
     []
@@ -177,13 +213,11 @@ export function App() {
 
   const loadData = async (manualTrigger = false) => {
     setIsRefreshing(true);
-    if (manualTrigger) {
-      showToast('Søker etter oppdateringer...', 'info');
-    }
+    if (manualTrigger) showToast('Søker etter oppdateringer...', 'info');
     try {
       const [sys, rels, projs, pals, recents, hubUp] = await Promise.all([
         getSystemInfo(),
-        checkGithubReleases(),
+        checkGithubReleases(manualTrigger),
         scanProjectsAndFiles(),
         loadPalettes(),
         discoverAllRecentFiles().catch(() => [] as RecentProjectFile[]),
@@ -194,44 +228,35 @@ export function App() {
       setProjects(projs);
       setPalettes(pals);
       setRecentFiles(recents);
-      if (hubUp) {
-        setHubUpdate(hubUp);
-      }
+      if (hubUp) setHubUpdate(hubUp);
 
       const candidate = checkForUpdatePrompts(rels, hubUp, manualTrigger);
-
       if (manualTrigger) {
-        if (candidate || (hubUp && hubUp.updateAvailable)) {
+        if (candidate || hubUp?.updateAvailable) {
           showToast('Ny oppdatering tilgjengelig!', 'success');
         } else {
-          showToast('Alt er oppdatert! Ingen nye oppdateringer tilgjengelig.', 'info');
+          showToast('Alt er oppdatert!', 'info');
         }
       }
 
-      // Check onboarding & suites setup state:
-      // On v1.0.13, all users who update to this version get prompted with the new suites setup!
       try {
         const scannerSet = await getScannerSettings();
-        const suitesSetupCompleted = localStorage.getItem('openart_suites_setup_v1_0_13') === 'true';
-        const localCompleted = localStorage.getItem('artcraft_onboarding_completed') === 'true';
+        const currentVer = sys.hub_version || HUB_FALLBACK_VERSION;
+        const alreadyOnboarded =
+          Boolean(scannerSet.onboardingCompleted) ||
+          localStorage.getItem('openart_suites_setup_v1_0_13') === 'true' ||
+          localStorage.getItem('artcraft_onboarding_completed') === 'true';
 
-        if (!suitesSetupCompleted) {
-          setOnboardingSettings(scannerSet);
-          setShowOnboardingModal(true);
-        } else if (scannerSet.onboardingCompleted || localCompleted) {
-          setShowOnboardingModal(false);
-        } else {
-          // Brand new installation!
+        if (!alreadyOnboarded) {
           setOnboardingSettings(scannerSet);
           setShowOnboardingModal(true);
         }
 
-        // Check if user updated from previous version to show changelog
         const lastSeenVer = localStorage.getItem('artcraft_last_seen_version');
-        if (lastSeenVer && lastSeenVer !== CURRENT_HUB_VERSION) {
+        if (lastSeenVer && lastSeenVer !== currentVer) {
           setShowChangelogModal(true);
         }
-        localStorage.setItem('artcraft_last_seen_version', CURRENT_HUB_VERSION);
+        localStorage.setItem('artcraft_last_seen_version', currentVer);
       } catch (err) {
         console.error('Kunne ikke sjekke onboarding-status:', err);
       }
@@ -255,13 +280,8 @@ export function App() {
   useEffect(() => {
     loadData();
 
-    // Listen to live download progress from Rust backend
     const unsubDownload = onDownloadProgress((payload) => {
-      setProgressMap((prev) => ({
-        ...prev,
-        [payload.app_id]: payload,
-      }));
-
+      setProgressMap((prev) => ({ ...prev, [payload.app_id]: payload }));
       if (payload.status === 'completed') {
         showToast('Installasjonen er fullført', 'success');
         if (payload.app_id === 'openart-hub') {
@@ -269,22 +289,17 @@ export function App() {
           setNotifyingUpdateApp(null);
           setShowChangelogModal(true);
         } else {
-          // Refresh app list after installation finishes
-          checkGithubReleases().then((updated) => {
+          checkGithubReleases(false).then((updated) => {
             setApps(updated);
-            // If modal was for this app, close it
             setNotifyingUpdateApp((curr) => (curr?.app_id === payload.app_id ? null : curr));
           });
         }
       } else if (payload.status === 'error') {
         showToast(payload.message || 'Installasjon ble avbrutt eller feilet', 'error');
-        checkGithubReleases().then((updated) => {
-          setApps(updated);
-        });
+        checkGithubReleases(false).then(setApps);
       }
     });
 
-    // Real-time file watcher on ~/ArtCraftHub/Projects/
     const unsubWatcher = onProjectsUpdated(() => {
       scanProjectsAndFiles().then(setProjects);
       discoverAllRecentFiles().then(setRecentFiles);
@@ -310,13 +325,15 @@ export function App() {
     async (app: AppReleaseInfo, targetType: 'native' | 'web') => {
       try {
         if (app.app_id === 'openart-hub' || app.app_id === 'artcraft-hub') {
-          const osExt =
+          const fallbackName =
             systemInfo?.os === 'macos'
-              ? 'OpenArtHub.dmg'
+              ? `OpenArt.Hub_${app.latest_version}_aarch64.dmg`
               : systemInfo?.os === 'linux'
-              ? 'OpenArtHub.AppImage'
-              : 'OpenArtHub-Setup.exe';
-          const fileName = app.native_asset_name || osExt;
+              ? `OpenArt.Hub_${app.latest_version}_amd64.AppImage`
+              : systemInfo?.os === 'android'
+              ? `OpenArt.Hub_v${app.latest_version}_arm64-v8a.apk`
+              : `OpenArt.Hub_${app.latest_version}_x64-setup.exe`;
+          const fileName = app.native_asset_name || fallbackName;
           const downloadUrl =
             app.native_download_url ||
             `https://github.com/FunnyEivske/artcraft-hub/releases/download/v${app.latest_version}/${fileName}`;
@@ -325,18 +342,20 @@ export function App() {
           return;
         }
 
-        const downloadUrl =
-          targetType === 'web'
-            ? app.web_download_url
-            : app.native_download_url;
-
+        const downloadUrl = targetType === 'web' ? app.web_download_url : app.native_download_url;
         if (!downloadUrl) {
           throw new Error(`Installasjonspakken for «${app.app_name}» er ikke tilgjengelig ennå.`);
         }
 
-        showToast(`Laster ned og forbereder ${app.app_name}...`, 'info');
-        await installOrUpdateApp(app.app_id, downloadUrl, targetType, app.latest_version);
-        showToast(`«${app.app_name}» er nå installert og klar til bruk!`, 'success');
+        showToast(`Laster ned ${app.app_name}...`, 'info');
+        await installOrUpdateApp(
+          app.app_id,
+          downloadUrl,
+          targetType,
+          app.latest_version,
+          targetType === 'native' ? app.android_sha256 : null
+        );
+        showToast(`«${app.app_name}» er nå klar til bruk!`, 'success');
       } catch (err) {
         showToast(`${err}`, 'error');
       }
@@ -354,7 +373,7 @@ export function App() {
   } = useInstallQueue({
     onPerformInstall: executeSingleInstall,
     onRefreshCatalog: async () => {
-      const updated = await checkGithubReleases();
+      const updated = await checkGithubReleases(false);
       setApps(updated);
     },
     onShowToast: showToast,
@@ -366,15 +385,14 @@ export function App() {
 
   const handleUninstall = async (app: AppReleaseInfo) => {
     const confirmed = window.confirm(
-      `Er du sikker på at du vil avinstallere ${app.app_name}? Alle installasjonsfiler for programmet vil bli fjernet.`
+      `Er du sikker på at du vil avinstallere ${app.app_name}?`
     );
     if (!confirmed) return;
-
     try {
       showToast(`Avinstallerer ${app.app_name}...`, 'info');
       await uninstallApp(app.app_id);
       showToast(`${app.app_name} er nå avinstallert.`, 'success');
-      await loadData(true);
+      await loadData(false);
     } catch (err) {
       showToast(`Kunne ikke avinstallere ${app.app_name}: ${err}`, 'error');
     }
@@ -392,9 +410,7 @@ export function App() {
       setProjects((prev) => [newProj, ...prev]);
       showToast(`Prosjektet «${name}» er opprettet`, 'success');
       refreshRecent();
-      if (launchAfterAppId) {
-        handleOpenFileInApp(launchAfterAppId, newProj.folder_path);
-      }
+      if (launchAfterAppId) handleOpenFileInApp(launchAfterAppId, newProj.folder_path);
     } catch (err) {
       showToast(`Feil ved opprettelse: ${err}`, 'error');
     } finally {
@@ -425,19 +441,13 @@ export function App() {
   const handleUpdateAll = () => {
     const suiteUpdates = apps.filter((a) => a.status === 'UpdateAvailable');
     const hubNeedsUpdate = Boolean(hubUpdate?.updateAvailable);
-
     if (suiteUpdates.length === 0 && !hubNeedsUpdate) {
       showToast('Alle installerte apper og Hub-en er oppdatert', 'info');
       return;
     }
-
     const batch: AppReleaseInfo[] = [];
-    if (hubNeedsUpdate && hubUpdate) {
-      // OpenArt Hub ALWAYS has top priority
-      batch.push(createHubReleaseInfo(hubUpdate));
-    }
+    if (hubNeedsUpdate && hubUpdate) batch.push(createHubReleaseInfo(hubUpdate));
     batch.push(...suiteUpdates);
-
     enqueueBatch(batch, 'native');
   };
 
@@ -445,16 +455,13 @@ export function App() {
     try {
       sessionStorage.setItem(`${SNOOZE_PREFIX}${app.app_id}_${app.latest_version}`, 'true');
     } catch {
-      // Non-critical
+      // ignore
     }
     setNotifyingUpdateApp(null);
-    showToast(`Oppdatering for ${app.app_name} utsatt. Klikk oppdateringsikonet i topphjørnet når du er klar.`, 'info');
   };
 
-  const hubHasUpdate = Boolean(hubUpdate?.updateAvailable);
   const appsUpdateCount = apps.filter((a) => a.status === 'UpdateAvailable').length;
-  const totalUpdatesCount = appsUpdateCount + (hubHasUpdate ? 1 : 0);
-  const hasUpdatesAvailable = totalUpdatesCount > 0;
+  const totalUpdatesCount = appsUpdateCount + (hubUpdate?.updateAvailable ? 1 : 0);
 
   const handleOpenPendingUpdatePrompt = () => {
     if (hubUpdate?.updateAvailable) {
@@ -469,22 +476,6 @@ export function App() {
     setActiveTab('updates');
   };
 
-  const handleSimulateUpdate = () => {
-    const simulatedHub: HubUpdateInfo = {
-      currentVersion: '1.0.0',
-      latestVersion: '1.0.1',
-      updateAvailable: true,
-      releaseName: 'OpenArt Hub v1.0.1 Nyhetsoppdatering',
-      releaseNotes: '• Raskere oppstart og prosjektinnlasting\n• Ny oppdateringsknapp i topphjørnet som varsler automatisk\n• Forbedret prosjekt- og filutforsking for Blender og Krita',
-      publishedAt: new Date().toISOString(),
-      downloadUrl: 'https://github.com/FunnyEivske/artcraft-hub/releases/latest',
-      assetName: 'OpenArtHub-Setup.exe',
-    };
-    setHubUpdate(simulatedHub);
-    setNotifyingUpdateApp(createHubReleaseInfo(simulatedHub));
-    showToast('Oppdatering tilgjengelig! Nytt ikon aktivert i topphjørnet.', 'success');
-  };
-
   const handleSearchChange = (q: string) => {
     setSearchQuery(q);
     if (q && activeTab !== 'apps') setActiveTab('apps');
@@ -497,9 +488,12 @@ export function App() {
         onSearchChange={handleSearchChange}
         onRefreshReleases={() => loadData(true)}
         isRefreshing={isRefreshing}
-        hasUpdatesAvailable={hasUpdatesAvailable}
+        hasUpdatesAvailable={totalUpdatesCount > 0}
         updatesCount={totalUpdatesCount}
         onOpenUpdatePrompt={handleOpenPendingUpdatePrompt}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        hubVersion={hubVersion}
+        os={systemInfo?.os}
       />
 
       <div className="flex-1 flex min-h-0">
@@ -511,9 +505,12 @@ export function App() {
           appCount={apps.length}
           updatesCount={totalUpdatesCount}
           systemInfo={systemInfo}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={toggleSidebar}
+          onOpenMobileGuide={() => setShowMobileGuide(true)}
         />
 
-        <main className="flex-1 min-w-0 overflow-y-auto px-8 py-7">
+        <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 md:px-8 py-6 pb-20 md:pb-8">
           {activeTab === 'home' && (
             <HomeView
               apps={apps}
@@ -587,7 +584,6 @@ export function App() {
               onInstallHub={() => hubUpdate && handleInstall(createHubReleaseInfo(hubUpdate), 'native')}
               isChecking={isRefreshing}
               progressMap={progressMap}
-              onSimulateUpdate={handleSimulateUpdate}
               onShowChangelog={() => setShowChangelogModal(true)}
               getQueuePosition={getQueuePosition}
               onCancelQueued={cancelQueued}
@@ -609,7 +605,37 @@ export function App() {
         </main>
       </div>
 
-      {/* Non-intrusive Update Available Popup Modal */}
+      <CommandPalette
+        open={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        apps={apps}
+        recentFiles={recentFiles}
+        projects={projects}
+        onLaunchApp={handleLaunchNative}
+        onInstallApp={handleInstall}
+        onOpenFileInApp={handleOpenFileInApp}
+        onCheckUpdates={() => loadData(true)}
+        onCycleTheme={cycleTheme}
+        onNavigateTab={setActiveTab}
+        onOpenMobileGuide={() => setShowMobileGuide(true)}
+        os={systemInfo?.os}
+      />
+
+      <InstallQueueDrawer
+        activeItem={activeItem}
+        waitingQueue={waitingQueue}
+        progressMap={progressMap}
+        onCancelQueued={cancelQueued}
+      />
+
+      {showMobileGuide && (
+        <MobileCompanionModal
+          systemInfo={systemInfo}
+          onClose={() => setShowMobileGuide(false)}
+          onShowToast={showToast}
+        />
+      )}
+
       {notifyingUpdateApp && (
         <UpdateNotificationModal
           app={notifyingUpdateApp}
@@ -619,12 +645,11 @@ export function App() {
         />
       )}
 
-      {/* First-time Onboarding Modal (Only on fresh installation, never on updates) */}
       {showOnboardingModal && onboardingSettings && (
         <FirstTimeSetupModal
           initialSettings={onboardingSettings}
           onClose={() => setShowOnboardingModal(false)}
-          onComplete={(_updated) => {
+          onComplete={() => {
             setShowOnboardingModal(false);
             showToast(t('onboarding.step4Subtitle'), 'success');
             refreshRecent();
@@ -632,10 +657,9 @@ export function App() {
         />
       )}
 
-      {/* Changelog / What's New Update Log Modal */}
       {showChangelogModal && (
         <ChangelogModal
-          version={CURRENT_HUB_VERSION}
+          version={hubVersion}
           onClose={() => setShowChangelogModal(false)}
           onOpenOnboarding={handleOpenOnboarding}
         />
@@ -643,13 +667,13 @@ export function App() {
 
       {toastMessage && (
         <div
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 min-h-10 py-1.5 pl-3 pr-2.5 rounded-lg shadow-2xl text-[13px] text-white animate-in fade-in slide-in-from-bottom-2 max-w-[90vw] border border-white/10"
+          className="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 min-h-10 py-1.5 pl-3 pr-2.5 rounded-lg shadow-menu text-[13px] text-white max-w-[92vw] border border-white/10"
           style={{
             background:
               toastMessage.type === 'error'
                 ? '#b91c1c'
                 : toastMessage.type === 'info'
-                ? '#1d4ed8'
+                ? 'var(--color-accent)'
                 : '#047857',
           }}
         >
@@ -659,35 +683,24 @@ export function App() {
             <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
           )}
           <span className="leading-snug break-words max-w-xl">{toastMessage.text}</span>
-
           {toastMessage.type === 'error' && (
             <button
+              type="button"
               onClick={() => {
                 navigator.clipboard.writeText(toastMessage.text);
                 setToastCopied(true);
                 setTimeout(() => setToastCopied(false), 2000);
               }}
-              className="ml-2 flex items-center gap-1.5 px-2 py-1 rounded bg-black/30 hover:bg-black/50 text-[11px] font-medium transition-colors border border-white/15 flex-shrink-0 cursor-pointer"
-              title="Kopier feilmeldingen til utklippstavlen"
+              className="ml-1 flex items-center gap-1 px-2 py-1 rounded bg-black/25 hover:bg-black/40 text-[11px] font-medium cursor-pointer"
             >
-              {toastCopied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>Kopiert!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-white/90" />
-                  <span>Kopier feil</span>
-                </>
-              )}
+              {toastCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
           )}
-
           <button
+            type="button"
             onClick={() => setToastMessage(null)}
-            className="p-1 rounded hover:bg-black/20 text-white/70 hover:text-white transition-colors ml-1 flex-shrink-0 cursor-pointer"
-            title="Lukk"
+            className="p-1 rounded hover:bg-black/20 cursor-pointer"
+            title={t('common.close')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

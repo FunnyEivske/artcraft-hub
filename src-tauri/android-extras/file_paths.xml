@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="hub_updates" path="ArtCraftHub/Updates/" />
+    <files-path name="hub_apps" path="ArtCraftHub/Apps/" />
+    <external-files-path name="external_hub_updates" path="ArtCraftHub/Updates/" />
+    <external-files-path name="external_hub_apps" path="ArtCraftHub/Apps/" />
+    <cache-path name="hub_cache" path="." />
+</paths>

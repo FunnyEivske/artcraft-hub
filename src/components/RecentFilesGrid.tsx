@@ -113,15 +113,28 @@ export const RecentFilesGrid: React.FC<RecentFilesGridProps> = ({
     let isCancelled = false;
 
     const loadThumbnails = async () => {
-      for (const file of files) {
-        if (file.has_thumbnail && !thumbnails[file.file_path]) {
-          try {
-            const dataUrl = await getFileThumbnail(file.file_path);
-            if (!isCancelled && dataUrl) {
-              setThumbnails((prev) => ({ ...prev, [file.file_path]: dataUrl }));
+      const pending = files.filter((f) => f.has_thumbnail && !thumbnails[f.file_path]);
+      const BATCH_SIZE = 6;
+      for (let i = 0; i < pending.length; i += BATCH_SIZE) {
+        if (isCancelled) break;
+        const batch = pending.slice(i, i + BATCH_SIZE);
+        const results = await Promise.all(
+          batch.map(async (file) => {
+            try {
+              const dataUrl = await getFileThumbnail(file.file_path);
+              return dataUrl ? { path: file.file_path, dataUrl } : null;
+            } catch {
+              return null;
             }
-          } catch {
-            // ignore
+          })
+        );
+        if (!isCancelled) {
+          const patch: Record<string, string> = {};
+          for (const r of results) {
+            if (r) patch[r.path] = r.dataUrl;
+          }
+          if (Object.keys(patch).length > 0) {
+            setThumbnails((prev) => ({ ...prev, ...patch }));
           }
         }
       }

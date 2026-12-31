@@ -69,17 +69,132 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'ArtCraft Hub v__VERSION__'
-          releaseBody: 'Offisielt kryssplattform-bygg av ArtCraft Hub (OpenArt Hub) for Windows, macOS og Linux.'
+          releaseName: 'OpenArt Hub v__VERSION__'
+          releaseBody: 'Offisielt kryssplattform-bygg av OpenArt Hub v__VERSION__ for Windows, macOS, Linux og Android (arm64-v8a). Eksisterende v1.0.x-brukere kan oppdatere direkte.'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
 
-      - name: Upload Artifacts to Actions Tab
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: artcraft-hub-${{ matrix.platform }}${{ matrix.rust_target && format('-{0}', matrix.rust_target) || '' }}
+          name: openart-hub-${{ matrix.platform }}${{ matrix.rust_target && format('-{0}', matrix.rust_target) || '' }}
           path: |
             src-tauri/target/release/bundle/*/*
             src-tauri/target/**/release/bundle/*/*
           if-no-files-found: warn
+
+  android-release:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Read app version
+        id: ver
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Rust with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Build Android APK (arm64-v8a)
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          npx tauri android init --ci
+          bash src-tauri/android-extras/patch-android-manifest.sh
+          npx tauri android build --apk --target aarch64
+
+      - name: Align, Sign, and Hash Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          BUILD_TOOLS="${ANDROID_HOME}/build-tools/35.0.0"
+          mkdir -p dist-android
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
+          if [ -z "$RAW_APK" ]; then
+            echo "ERROR: No release APK produced." >&2
+            exit 1
+          fi
+          ALIGNED_APK="${RUNNER_TEMP}/openart-aligned.apk"
+          FINAL_APK="dist-android/OpenArt.Hub_v${VERSION}_arm64-v8a.apk"
+          "${BUILD_TOOLS}/zipalign" -p -f 4 "$RAW_APK" "$ALIGNED_APK"
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "Signing APK with maintainer release keystore..."
+            KS_PATH="${RUNNER_TEMP}/openart-release.jks"
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "$KS_PATH"
+            "${BUILD_TOOLS}/apksigner" sign \
+              --ks "$KS_PATH" \
+              --ks-pass "env:ANDROID_KEYSTORE_PASSWORD" \
+              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+              --key-pass "env:ANDROID_KEY_PASSWORD" \
+              --out "$FINAL_APK" \
+              "$ALIGNED_APK"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set — signing with temporary debug keystore so the APK is installable. Add your release keystore secrets for production upgrades."
+            DBG_KS="${RUNNER_TEMP}/openart-debug.jks"
+            keytool -genkeypair -keystore "$DBG_KS" -storetype PKCS12 \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 365 \
+              -storepass android -keypass android \
+              -dname "CN=OpenArt Hub Debug,O=OpenArt,C=NO"
+            "${BUILD_TOOLS}/apksigner" sign \
+              --ks "$DBG_KS" \
+              --ks-pass "pass:android" \
+              --ks-key-alias "androiddebugkey" \
+              --key-pass "pass:android" \
+              --out "$FINAL_APK" \
+              "$ALIGNED_APK"
+          fi
+
+          "${BUILD_TOOLS}/apksigner" verify "$FINAL_APK"
+          sha256sum "$FINAL_APK" | awk '{print $1 "  OpenArt.Hub_v'"${VERSION}"'_arm64-v8a.apk"}' > "${FINAL_APK}.sha256"
+          cat "${FINAL_APK}.sha256"
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openart-hub-android-arm64-v8a
+          path: |
+            dist-android/*.apk
+            dist-android/*.sha256
+          if-no-files-found: error
+
+      - name: Attach Android APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          files: |
+            dist-android/*.apk
+            dist-android/*.sha256

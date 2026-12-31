@@ -30,6 +30,32 @@ export interface AppReleaseInfo {
   installed_version?: string;
   installed_type?: 'native' | 'web';
   has_web_app: boolean;
+  android_apk_url?: string;
+  android_package_name?: string;
+  android_sha256?: string;
+  upstream_commit?: string;
+  stylus_ready?: boolean;
+  suites?: string[];
+}
+
+export interface AndroidCatalogEntry {
+  app_id: string;
+  name: string;
+  package_name: string;
+  version_name: string;
+  version_code: number;
+  upstream_repo: string;
+  upstream_ref: string;
+  upstream_commit?: string | null;
+  apk_url?: string | null;
+  sha256?: string | null;
+  stylus_ready: boolean;
+  lenovo_pen_plus: boolean;
+  wasm_fallback: boolean;
+  release_notes: string;
+  published_at: string;
+  status: 'NotInstalled' | 'Installed' | 'UpdateAvailable' | 'Planned' | string;
+  installed_version_code?: number | null;
 }
 
 export interface SystemInfo {
@@ -40,6 +66,8 @@ export interface SystemInfo {
   webapps_dir: string;
   projects_dir: string;
   assets_dir: string;
+  hub_version?: string;
+  is_mobile?: boolean;
 }
 
 export interface DownloadProgressPayload {
@@ -47,7 +75,7 @@ export interface DownloadProgressPayload {
   downloaded: number;
   total: number;
   percent: number;
-  status: 'starting' | 'downloading' | 'extracting' | 'completed' | 'error';
+  status: 'starting' | 'downloading' | 'extracting' | 'installing' | 'completed' | 'error';
   message: string;
 }
 
@@ -146,6 +174,3 @@ export interface DiagnosticLogEntry {
   message: string;
   details?: string | null;
 }
-
-
-

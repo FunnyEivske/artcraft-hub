@@ -321,7 +321,7 @@ export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
               </div>
               <span className="flex-1 font-medium text-ui-text">OpenArt Hub</span>
               <span className="text-ui-muted font-mono text-[11px]">
-                v{hubUpdate?.currentVersion || '1.0.6'}
+                v{hubUpdate?.currentVersion || '2.0.0'}
               </span>
               <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
             </div>

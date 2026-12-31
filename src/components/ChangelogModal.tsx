@@ -17,7 +17,7 @@ interface ChangelogModalProps {
 }
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({
-  version = '1.0.14',
+  version = '2.0.0',
   onClose,
   onOpenOnboarding,
 }) => {
@@ -44,8 +44,8 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({
               </div>
               <p className="text-xs text-ui-muted mt-0.5">
                 {isNorwegian
-                  ? 'Installasjonskø, prioritert Hub-oppdatering og PhotoCraft v0.16.0-støtte.'
-                  : 'Install queue, prioritized Hub updates, and official PhotoCraft v0.16.0 support.'}
+                  ? 'Nytt design, 4 temaer, hurtigsøk, offline-støtte og enkel guide for mobil og nettbrett.'
+                  : 'Redesigned UI, 4 themes, quick search, offline support, and easy phone & tablet setup.'}
               </p>
             </div>
           </div>
@@ -66,13 +66,13 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({
             <span className="font-semibold text-ui-text flex items-center gap-2 text-sm">
               <Sparkles className="w-4 h-4 text-ui-accent" />
               {isNorwegian
-                ? 'Nytt i v1.0.14: Installasjonskø, prioritert Hub-oppdatering og PhotoCraft'
-                : 'New in v1.0.14: Sequential Install Queue, Prioritized Hub Updates, and PhotoCraft'}
+                ? 'Velkommen til OpenArt Hub V2.0'
+                : 'Welcome to OpenArt Hub V2.0'}
             </span>
             <p className="text-xs text-ui-muted leading-relaxed">
               {isNorwegian
-                ? 'Versjon 1.0.14 introduserer en komplett installasjons- og oppdateringskø slik at apper installeres én etter én uten kollisjoner. OpenArt Hub har alltid høyeste prioritet, og PhotoCraft henter nå offisielle v0.16.0-pakker direkte fra storytold!'
-                : 'Version 1.0.14 introduces a robust install and update queue so apps download and install sequentially without conflicts. OpenArt Hub self-updates are always prioritized first, and PhotoCraft now pulls official v0.16.0 releases directly from storytold!'}
+                ? 'Oppgradert fra bunnen av med lynrask parallell oppdateringssjekk (med cache), komplett lys/mørk/OLED-støtte, hurtigsøk (Ctrl+K), ekte Linux AppImage/.desktop-installasjon og nytt oppsett for mobil & nettbrett.'
+                : 'Rebuilt from the ground up with fast parallel update checks (with caching), complete Light/Dark/OLED theming, quick search (Ctrl+K), real Linux AppImage/.desktop installation, and phone & tablet setup.'}
             </p>
           </div>
 

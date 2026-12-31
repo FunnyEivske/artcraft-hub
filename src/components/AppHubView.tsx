@@ -36,9 +36,9 @@ const FILTER_PILLS: FilterPill[] = [
   { id: 'video', labelKey: 'mediaTypes.video', fallback: 'Video', appIds: ['filmcraft', 'effectcraft', 'obs'] },
   { id: 'audio', labelKey: 'mediaTypes.audio', fallback: 'Audio', appIds: ['soundcraft', 'audacity'] },
   { id: 'photo', labelKey: 'toolboxes.photo.title', fallback: 'Photo', appIds: ['photocraft', 'lightcraft'] },
-  { id: 'painting', labelKey: 'mediaTypes.painting', fallback: 'Painting', appIds: ['krita'] },
+  { id: 'painting', labelKey: 'mediaTypes.painting', fallback: 'Painting', appIds: ['krita', 'anicraft'] },
   { id: 'vector', labelKey: 'mediaTypes.vector', fallback: 'Vector', appIds: ['vectorcraft', 'figcraft'] },
-  { id: '3d', labelKey: 'mediaTypes.threeD', fallback: '3D', appIds: ['blender', 'cadcraft'] },
+  { id: '3d', labelKey: 'mediaTypes.threeD', fallback: '3D', appIds: ['blender', 'cadcraft', 'texturecraft', 'materialcraft'] },
   {
     id: 'office',
     labelKey: 'toolboxes.layout.title',

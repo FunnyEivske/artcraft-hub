@@ -67,14 +67,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Header Banner - Calm, restrained Adobe CC aesthetic */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ui-border">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-xl font-semibold tracking-tight text-ui-text">
-              {t('home.title')}
-            </h1>
-            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-ui-surface-2 text-ui-muted border border-ui-border">
-              {t('home.readyStatus')}
-            </span>
-          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-ui-text mb-0.5">
+            {t('home.title')}
+          </h1>
           <p className="text-xs text-ui-muted">
             {t('home.subtitle')}
           </p>

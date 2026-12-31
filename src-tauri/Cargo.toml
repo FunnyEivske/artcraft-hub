@@ -1,7 +1,7 @@
 [package]
 name = "openart-hub"
-version = "1.0.14"
-description = "OpenArt Hub - Complete Creative Suite Desktop Hub"
+version = "2.0.0"
+description = "OpenArt Hub V2.0 - Cross-Platform Creative Suite Hub & Android Launcher"
 authors = ["OpenArt Creative Team"]
 edition = "2021"
 
@@ -24,3 +24,4 @@ dirs = "5.0"
 futures-util = "0.3"
 base64 = "0.22"
 notify = "6.1"
+sha2 = "0.10"

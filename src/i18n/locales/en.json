@@ -45,7 +45,30 @@
     "updates": "Updates",
     "settings": "Settings",
     "work": "Work",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "android": "Android & Tablet"
+  },
+  "commandPalette": {
+    "placeholder": "Search apps, files, projects, or actions...",
+    "appsGroup": "Apps",
+    "filesGroup": "Recent Files",
+    "projectsGroup": "Projects",
+    "actionsGroup": "Quick Actions",
+    "empty": "No results for \"{{query}}\"",
+    "hint": "Use ↑↓ and Enter • Esc to close",
+    "actionCheckUpdates": "Check for updates",
+    "actionToggleTheme": "Cycle color theme",
+    "actionNewProject": "Open Projects"
+  },
+  "mobileGuide": {
+    "title": "Phone & Tablet",
+    "stylusBadge": "Lenovo Tab Pen Plus Ready",
+    "offlineWeb": "Offline Web App"
+  },
+  "theme": {
+    "oled": "OLED",
+    "accent": "Accent Color",
+    "accentDesc": "Pick the signature accent color for buttons, indicators, and active tabs."
   },
   "home": {
     "title": "Home",
@@ -280,11 +303,17 @@
     "openvtuber": "Open source face and head tracking for VRM avatars tailored for live streaming and VTubing.",
     "pyngtuber": "Lightweight reactive 2D PNGtuber tool that animates your avatar to your microphone voice.",
     "open-llm-vtuber": "Interactive conversational AI VTuber with voice recognition, LLM intelligence and lip-sync.",
-    "obs": "Industry standard for video recording, screen capture and live streaming to all platforms."
+    "obs": "Industry standard for video recording, screen capture and live streaming to all platforms.",
+    "anicraft": "2D vector and frame-by-frame animation with timeline, onion skinning, and export.",
+    "texturecraft": "3D texture painting, PBR maps, smart layers, and export for Blender and game engines.",
+    "materialcraft": "Node-based procedural material authoring for PBR surfaces and textures."
   },
   "appCategories": {
     "photocraft": "Photo & Retouching",
     "vectorcraft": "Vector & Graphics",
+    "anicraft": "2D Animation",
+    "texturecraft": "3D Texturing",
+    "materialcraft": "Materials & PBR",
     "filmcraft": "Video & VFX",
     "lightcraft": "Photo & Library",
     "pdfcraft": "PDF & Documents",

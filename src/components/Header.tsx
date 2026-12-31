@@ -17,6 +17,9 @@ interface HeaderProps {
   hasUpdatesAvailable?: boolean;
   updatesCount?: number;
   onOpenUpdatePrompt?: () => void;
+  onOpenCommandPalette?: () => void;
+  hubVersion?: string;
+  os?: string;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -27,68 +30,90 @@ export const Header: React.FC<HeaderProps> = ({
   hasUpdatesAvailable = false,
   updatesCount = 0,
   onOpenUpdatePrompt,
+  onOpenCommandPalette,
+  hubVersion = '2.0.0',
+  os,
 }) => {
   const { t } = useTranslation();
+  const isMac = os === 'macos';
+  const isMobile = os === 'android' || os === 'ios';
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
 
   return (
-    <header className="h-12 flex-shrink-0 flex items-center gap-4 px-4 bg-ui-surface border-b border-ui-border">
+    <header className="h-12 flex-shrink-0 flex items-center gap-3 px-4 bg-ui-surface border-b border-ui-border">
       {/* Brand */}
-      <div className="flex items-center gap-2.5 min-w-[140px] flex-shrink-0">
+      <div className="flex items-center gap-2 min-w-fit md:min-w-[150px] flex-shrink-0">
         <BrandLogo className="w-6 h-6" size={24} />
-        <span className="text-sm font-semibold tracking-tight text-ui-text">OpenArt</span>
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-sm font-semibold tracking-tight text-ui-text">OpenArt</span>
+          <span className="hidden sm:inline text-[10px] font-mono text-ui-faint">v{hubVersion}</span>
+        </div>
       </div>
 
-      {/* Search */}
-      <div className="flex-1 flex justify-center min-w-0 px-2">
-        <div className="relative w-full max-w-[440px] flex items-center">
-          <Search className="w-4 h-4 text-ui-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {/* Unified Search Bar with OS-aware inline shortcut badge */}
+      <div className="flex-1 flex justify-center min-w-0 px-1 sm:px-2">
+        <div className="relative w-full max-w-[440px]">
+          <Search className="w-3.5 h-3.5 text-ui-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t('home.searchPlaceholder')}
-            className="w-full h-8 bg-ui-bg border border-ui-border rounded-full pl-9 pr-9 text-xs text-ui-text placeholder-ui-muted focus:outline-none focus:border-ui-accent transition-colors"
+            className="w-full h-8 bg-ui-bg border border-ui-border rounded-lg pl-9 pr-16 text-xs text-ui-text placeholder-ui-faint focus:outline-none focus:border-ui-accent transition-colors"
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ui-muted hover:text-ui-text cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ui-muted hover:text-ui-text cursor-pointer"
               title={t('common.close')}
             >
               <X className="w-3.5 h-3.5" />
             </button>
+          ) : (
+            onOpenCommandPalette &&
+            !isMobile && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                className="hidden sm:inline-flex items-center h-5 px-1.5 rounded bg-ui-surface-2 hover:bg-ui-hover border border-ui-border text-[10px] font-mono text-ui-faint hover:text-ui-text transition-colors cursor-pointer absolute right-2 top-1/2 -translate-y-1/2"
+                title={`Command Palette (${isMac ? '⌘K' : 'Ctrl+K'})`}
+              >
+                {shortcutLabel}
+              </button>
+            )
           )}
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1.5 min-w-[140px] justify-end flex-shrink-0">
+      <div className="flex items-center gap-1 min-w-fit md:min-w-[120px] justify-end flex-shrink-0">
         {hasUpdatesAvailable ? (
           <button
+            type="button"
             onClick={onOpenUpdatePrompt}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ui-surface-2 border border-ui-accent text-ui-accent hover:opacity-90 transition-all text-[12px] font-medium cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-ui-accentSubtle border border-ui-accent/40 text-ui-accent hover:opacity-90 transition-all text-[12px] font-medium cursor-pointer"
             title={`${t('updates.available')} (${updatesCount})`}
           >
-            <ArrowDownCircle className="w-3.5 h-3.5 text-ui-accent" />
-            <span className="text-[11.5px] font-medium tracking-tight">{t('nav.updates')}</span>
-            <span className="w-1.5 h-1.5 rounded-full bg-ui-accent"></span>
+            <ArrowDownCircle className="w-3.5 h-3.5" />
+            <span className="text-[11.5px] font-medium tracking-tight">{updatesCount}</span>
           </button>
         ) : (
           <button
+            type="button"
             onClick={onRefreshReleases}
             disabled={isRefreshing}
-            className="btn-quiet w-8 h-8 rounded-md flex items-center justify-center text-ui-muted hover:text-ui-text transition-colors"
+            className="icon-btn cursor-pointer"
             title={t('updates.check')}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-ui-accent' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-ui-accent' : ''}`} />
           </button>
         )}
         <a
-          href="https://github.com/storytold"
+          href="https://github.com/FunnyEivske/artcraft-hub"
           target="_blank"
           rel="noreferrer"
-          className="btn-quiet w-8 h-8 rounded-md flex items-center justify-center text-ui-muted hover:text-ui-text transition-colors"
+          className="hidden sm:inline-flex icon-btn"
           title="GitHub"
         >
           <GithubMark />

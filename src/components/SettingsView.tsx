@@ -33,7 +33,7 @@ import {
   getDiagnosticLogs,
   clearDiagnosticLogs,
 } from '../services/tauri';
-import { getStoredTheme, setTheme, ThemeMode } from '../services/theme';
+import { ACCENT_PRESETS, AccentPreset, getStoredAccent, getStoredTheme, setAccent, setTheme, ThemeMode } from '../services/theme';
 import {
   getDefaultAppsPreferences,
   setDefaultAppPreference,
@@ -87,6 +87,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // Theme & Language
   const [currentLang, setCurrentLang] = useState<string>(() => i18n.language || 'en');
   const [currentTheme, setCurrentThemeState] = useState<ThemeMode>(() => getStoredTheme());
+  const [currentAccent, setCurrentAccentState] = useState<AccentPreset>(() => getStoredAccent());
 
   const [settings, setSettings] = useState<ScannerSettings>({
     scanBlender: true,
@@ -170,6 +171,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const handleThemeChange = (mode: ThemeMode) => {
     setCurrentThemeState(mode);
     setTheme(mode);
+  };
+
+  const handleAccentChange = (accent: AccentPreset) => {
+    setCurrentAccentState(accent);
+    setAccent(accent);
   };
 
   const handleUpdateSetting = async <K extends keyof ScannerSettings>(
@@ -499,14 +505,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 pt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => handleThemeChange('system')}
                 className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                   currentTheme === 'system'
                     ? 'border-ui-accent bg-ui-surface-2 ring-1 ring-ui-accent'
-                    : 'border-ui-border bg-ui-bg hover:border-ui-muted'
+                    : 'border-ui-border bg-ui-bg hover:border-ui-border-strong'
                 }`}
               >
                 <Monitor className="w-5 h-5 mx-auto text-ui-muted mb-1.5" />
@@ -520,12 +526,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                   currentTheme === 'light'
                     ? 'border-ui-accent bg-ui-surface-2 ring-1 ring-ui-accent'
-                    : 'border-ui-border bg-ui-bg hover:border-ui-muted'
+                    : 'border-ui-border bg-ui-bg hover:border-ui-border-strong'
                 }`}
               >
                 <Sun className="w-5 h-5 mx-auto text-ui-muted mb-1.5" />
                 <div className="text-xs font-medium text-ui-text">{t('onboarding.themeLight')}</div>
-                <div className="text-[10px] text-ui-muted mt-0.5">Paper (#f6f5f3)</div>
+                <div className="text-[10px] text-ui-muted mt-0.5">Warm</div>
               </button>
 
               <button
@@ -534,13 +540,52 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                   currentTheme === 'dark'
                     ? 'border-ui-accent bg-ui-surface-2 ring-1 ring-ui-accent'
-                    : 'border-ui-border bg-ui-bg hover:border-ui-muted'
+                    : 'border-ui-border bg-ui-bg hover:border-ui-border-strong'
                 }`}
               >
                 <Moon className="w-5 h-5 mx-auto text-ui-muted mb-1.5" />
                 <div className="text-xs font-medium text-ui-text">{t('onboarding.themeDark')}</div>
-                <div className="text-[10px] text-ui-muted mt-0.5">Matte (#17171a)</div>
+                <div className="text-[10px] text-ui-muted mt-0.5">Studio</div>
               </button>
+
+              <button
+                type="button"
+                onClick={() => handleThemeChange('oled')}
+                className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                  currentTheme === 'oled'
+                    ? 'border-ui-accent bg-ui-surface-2 ring-1 ring-ui-accent'
+                    : 'border-ui-border bg-ui-bg hover:border-ui-border-strong'
+                }`}
+              >
+                <Sparkles className="w-5 h-5 mx-auto text-ui-muted mb-1.5" />
+                <div className="text-xs font-medium text-ui-text">{t('theme.oled')}</div>
+                <div className="text-[10px] text-ui-muted mt-0.5">#000000</div>
+              </button>
+            </div>
+
+            <div className="pt-3 border-t border-ui-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold text-ui-text">{t('theme.accent')}</div>
+                <div className="text-[11px] text-ui-muted">{t('theme.accentDesc')}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                {ACCENT_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleAccentChange(preset.id)}
+                    title={preset.label}
+                    className={`w-7 h-7 rounded-full transition-transform cursor-pointer flex items-center justify-center ${
+                      currentAccent === preset.id
+                        ? 'scale-110 ring-2 ring-offset-2 ring-offset-ui-surface ring-ui-text'
+                        : 'hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: preset.hex }}
+                  >
+                    {currentAccent === preset.id && <Check className="w-3.5 h-3.5 text-white" />}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

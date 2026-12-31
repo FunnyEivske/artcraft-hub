@@ -208,9 +208,8 @@ jobs:
 
       - name: Attach Android APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.ver.outputs.version }}
-          files: |
-            dist-android/*.apk
-            dist-android/*.sha256
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          gh release upload "v${VERSION}" dist-android/*.apk dist-android/*.sha256 --clobber

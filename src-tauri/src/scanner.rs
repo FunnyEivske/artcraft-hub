@@ -396,7 +396,8 @@ pub fn discover_all_recent_files(
             }
         }
         if lines.is_empty() {
-            let mut b_dirs = Vec::new();
+            #[allow(unused_mut)]
+            let mut b_dirs: Vec<PathBuf> = Vec::new();
             #[cfg(target_os = "windows")]
             if let Ok(appdata) = std::env::var("APPDATA") {
                 b_dirs.push(PathBuf::from(appdata).join("Blender Foundation/Blender"));

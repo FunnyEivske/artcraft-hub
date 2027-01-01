@@ -37,6 +37,7 @@ text = manifest_path.read_text(encoding="utf-8")
 for perm_name in [
     "android.permission.INTERNET",
     "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.POST_NOTIFICATIONS",
 ]:
     if perm_name not in text:
         line = f'    <uses-permission android:name="{perm_name}" />'

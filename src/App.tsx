@@ -48,9 +48,13 @@ import { useTranslation } from 'react-i18next';
 import { useInstallQueue } from './services/installQueue';
 import { listen } from '@tauri-apps/api/event';
 import {
+  UPDATE_PREFS_CHANGED_EVENT,
   getAndroidBridge,
+  getUpdateNotificationsOptIn,
   isAndroidPlatform,
   mergeAndroidInstallState,
+  notifyUserOfUpdatesIfOptedIn,
+  setUpdateNotificationsOptIn,
   syncAndroidSystemBars,
 } from './services/android';
 import { isTauri } from './services/tauri';
@@ -60,7 +64,8 @@ const SNOOZE_PREFIX = 'openart_snoozed_update_';
 const SIDEBAR_COLLAPSED_KEY = 'openart_sidebar_collapsed';
 
 export function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isNo = i18n.language === 'nb' || i18n.language?.startsWith('no');
   const [activeTab, setActiveTab] = useState<HubTab>('home');
   const [selectedCategory, setSelectedCategory] = useState<string>('Alle');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -97,6 +102,9 @@ export function App() {
 
   const [notifyingUpdateApp, setNotifyingUpdateApp] = useState<AppReleaseInfo | null>(null);
   const [hubUpdate, setHubUpdate] = useState<HubUpdateInfo | null>(null);
+  const [updateNotificationsOptIn, setUpdateNotificationsOptInState] = useState<boolean>(() =>
+    getUpdateNotificationsOptIn()
+  );
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const [onboardingSettings, setOnboardingSettings] = useState<ScannerSettings | null>(null);
   const [showChangelogModal, setShowChangelogModal] = useState(false);
@@ -190,8 +198,74 @@ export function App() {
     has_web_app: false,
   });
 
+  const handleToggleUpdateNotifications = useCallback((next: boolean) => {
+    setUpdateNotificationsOptIn(next);
+    setUpdateNotificationsOptInState(next);
+
+    if (next) {
+      const bridge = getAndroidBridge();
+      if (bridge) {
+        const alreadyGranted = Boolean(bridge.canPostNotifications?.());
+        if (!alreadyGranted) {
+          bridge.requestNotificationPermission?.();
+          showToast(
+            isNo
+              ? 'Oppdateringsvarsler aktivert — godkjenn varselet fra Android. Oppdateringer er aldri tvunget.'
+              : 'Update notifications enabled — allow the Android prompt. Updates are never forced.',
+            'info'
+          );
+          return;
+        }
+      } else if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      showToast(
+        isNo
+          ? 'Oppdateringsvarsler aktivert — du bestemmer alltid selv når du vil oppdatere.'
+          : 'Update notifications enabled — you always decide when to update.',
+        'success'
+      );
+    } else {
+      showToast(
+        isNo
+          ? 'Oppdateringsvarsler slått av. Du kan fortsatt sjekke manuelt under Oppdateringer.'
+          : 'Update notifications turned off. You can still check manually under Updates.',
+        'info'
+      );
+    }
+  }, [isNo]);
+
+  useEffect(() => {
+    const onPrefsChanged = (event: Event) => {
+      const custom = event as CustomEvent<boolean>;
+      if (typeof custom.detail === 'boolean') {
+        setUpdateNotificationsOptInState(custom.detail);
+      } else {
+        setUpdateNotificationsOptInState(getUpdateNotificationsOptIn());
+      }
+    };
+    window.addEventListener(UPDATE_PREFS_CHANGED_EVENT, onPrefsChanged);
+    return () => window.removeEventListener(UPDATE_PREFS_CHANGED_EVENT, onPrefsChanged);
+  }, []);
+
   const checkForUpdatePrompts = useCallback(
-    (appList: AppReleaseInfo[], hubInfo?: HubUpdateInfo | null, isManual = false): AppReleaseInfo | null => {
+    (
+      appList: AppReleaseInfo[],
+      hubInfo?: HubUpdateInfo | null,
+      isManual = false,
+      isTablet = false
+    ): AppReleaseInfo | null => {
+      const optedIn = getUpdateNotificationsOptIn();
+
+      if (!isManual) {
+        // Strictly opt-in: never interrupt the user with an automatic modal on Android.
+        // Send a subtle OS notification only if the user explicitly opted in.
+        notifyUserOfUpdatesIfOptedIn(hubInfo, appList, isNo);
+        if (isTablet || !optedIn) {
+          return null;
+        }
+      }
+
       if (hubInfo?.updateAvailable) {
         const snoozeKey = `${SNOOZE_PREFIX}openart_hub_${hubInfo.latestVersion}`;
         const isSnoozed = !isManual && sessionStorage.getItem(snoozeKey) === 'true';
@@ -216,7 +290,7 @@ export function App() {
       }
       return null;
     },
-    []
+    [isNo]
   );
 
   const loadData = async (manualTrigger = false) => {
@@ -261,7 +335,7 @@ export function App() {
             ? mergeAndroidInstallState(relsRes.value)
             : relsRes.value
           : [];
-      const candidate = checkForUpdatePrompts(rels, hubUp, manualTrigger);
+      const candidate = checkForUpdatePrompts(rels, hubUp, manualTrigger, isTablet);
       if (manualTrigger) {
         if (candidate || hubUp?.updateAvailable) {
           showToast('Ny oppdatering tilgjengelig!', 'success');
@@ -684,6 +758,9 @@ export function App() {
               onCancelQueued={cancelQueued}
               activeItem={activeItem}
               waitingCount={waitingQueue.length}
+              updateNotificationsOptIn={updateNotificationsOptIn}
+              onToggleUpdateNotifications={handleToggleUpdateNotifications}
+              os={systemInfo?.os}
             />
           )}
 
@@ -695,6 +772,8 @@ export function App() {
               isScanning={isRefreshingRecent}
               onRerunOnboarding={handleOpenOnboarding}
               onShowChangelog={() => setShowChangelogModal(true)}
+              updateNotificationsOptIn={updateNotificationsOptIn}
+              onToggleUpdateNotifications={handleToggleUpdateNotifications}
             />
           )}
         </main>

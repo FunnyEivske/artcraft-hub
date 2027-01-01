@@ -18,6 +18,7 @@ import {
   Monitor,
   Globe,
   Plus,
+  Bell,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppReleaseInfo, ScannerSettings, CreativeFolderConfig, DiagnosticLogEntry } from '../types';
@@ -47,6 +48,8 @@ interface SettingsViewProps {
   isScanning?: boolean;
   onRerunOnboarding?: () => void;
   onShowChangelog?: () => void;
+  updateNotificationsOptIn?: boolean;
+  onToggleUpdateNotifications?: (enabled: boolean) => void;
 }
 
 type SettingsTab = 'general' | 'folders' | 'apps' | 'advanced';
@@ -79,6 +82,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   isScanning = false,
   onRerunOnboarding,
   onShowChangelog,
+  updateNotificationsOptIn = false,
+  onToggleUpdateNotifications,
 }) => {
   const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
@@ -588,6 +593,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Updates & Notifications Section (Opt-in, Never Forced) */}
+          {onToggleUpdateNotifications && (
+            <div className="rounded-xl border border-ui-border bg-ui-surface p-5 space-y-3 shadow-sm">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-ui-surface-2 border border-ui-border flex items-center justify-center flex-shrink-0 text-ui-accent">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold text-ui-text">
+                      {currentLang === 'nb' ? 'Oppdateringer & varsler' : 'Updates & Notifications'}
+                    </h2>
+                    <p className="text-xs text-ui-muted mt-0.5 leading-relaxed">
+                      {currentLang === 'nb'
+                        ? 'Få et valgfritt varsel når nye versjoner av OpenArt Hub eller appene dine er klare. Oppdateringer er aldri tvunget — du kan alltid fortsette å bruke versjonen du har.'
+                        : 'Receive an optional notification when new versions of OpenArt Hub or your apps are ready. Updates are never forced — you can always keep using your current version.'}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  checked={updateNotificationsOptIn}
+                  onChange={onToggleUpdateNotifications}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Language Section */}
           <div className="rounded-xl border border-ui-border bg-ui-surface p-5 space-y-4 shadow-sm">

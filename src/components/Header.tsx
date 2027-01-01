@@ -35,7 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenUpdatePrompt,
   onOpenCommandPalette,
   onOpenMobileGuide,
-  hubVersion = '2.0.1',
+  hubVersion = '2.0.2',
   os,
 }) => {
   const { t, i18n } = useTranslation();

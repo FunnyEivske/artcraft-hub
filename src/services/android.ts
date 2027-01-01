@@ -1,4 +1,4 @@
-import { AppReleaseInfo } from '../types';
+import { AppReleaseInfo, HubUpdateInfo } from '../types';
 
 export interface OpenArtAndroidDeviceInfo {
   manufacturer?: string;
@@ -22,6 +22,10 @@ export interface OpenArtAndroidBridge {
   getInstalledVersion: (pkg: string) => string;
   openApp: (pkg: string) => boolean;
   openExternalUrl: (url: string) => boolean;
+  canPostNotifications?: () => boolean;
+  requestNotificationPermission?: () => boolean;
+  openNotificationSettings?: () => boolean;
+  showUpdateNotification?: (title: string, body: string) => boolean;
 }
 
 declare global {
@@ -140,4 +144,102 @@ const isNewerVersion = (candidate: string, current: string): boolean => {
   }
   if (a.hasPre && b.hasPre) return a.preNum > b.preNum;
   return !a.hasPre && b.hasPre;
+};
+
+export const UPDATE_NOTIFICATIONS_OPT_IN_KEY = 'openart_update_notifications_opt_in';
+export const LAST_NOTIFIED_UPDATE_SIG_KEY = 'openart_last_notified_update_sig';
+export const UPDATE_PREFS_CHANGED_EVENT = 'openart-update-prefs-changed';
+
+export const getUpdateNotificationsOptIn = (): boolean => {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(UPDATE_NOTIFICATIONS_OPT_IN_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
+export const setUpdateNotificationsOptIn = (enabled: boolean): void => {
+  try {
+    localStorage.setItem(UPDATE_NOTIFICATIONS_OPT_IN_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // ignore storage errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(UPDATE_PREFS_CHANGED_EVENT, { detail: enabled }));
+  }
+};
+
+export const notifyUserOfUpdatesIfOptedIn = (
+  hubUpdate: HubUpdateInfo | null | undefined,
+  updatedApps: AppReleaseInfo[],
+  isNo: boolean
+): boolean => {
+  if (!getUpdateNotificationsOptIn()) return false;
+
+  const parts: string[] = [];
+  if (hubUpdate?.updateAvailable && hubUpdate.latestVersion) {
+    parts.push(`hub:${hubUpdate.latestVersion}`);
+  }
+  const sortedApps = [...updatedApps]
+    .filter((a) => a.status === 'UpdateAvailable')
+    .sort((a, b) => a.app_id.localeCompare(b.app_id));
+  for (const app of sortedApps) {
+    parts.push(`${app.app_id}:${app.latest_version}`);
+  }
+
+  if (parts.length === 0) return false;
+
+  const sig = parts.join('|');
+  try {
+    if (localStorage.getItem(LAST_NOTIFIED_UPDATE_SIG_KEY) === sig) {
+      return false;
+    }
+  } catch {
+    // ignore
+  }
+
+  const hasHub = Boolean(hubUpdate?.updateAvailable && hubUpdate.latestVersion);
+  const appCount = sortedApps.length;
+
+  const title = isNo ? 'Ny oppdatering tilgjengelig' : 'New update available';
+  let summary: string;
+  if (hasHub && appCount > 0) {
+    summary = isNo
+      ? `OpenArt Hub v${hubUpdate!.latestVersion} og ${appCount} ${appCount === 1 ? 'app' : 'apper'} kan oppdateres.`
+      : `OpenArt Hub v${hubUpdate!.latestVersion} and ${appCount} ${appCount === 1 ? 'app' : 'apps'} can be updated.`;
+  } else if (hasHub) {
+    summary = isNo
+      ? `OpenArt Hub v${hubUpdate!.latestVersion} er klar til installasjon.`
+      : `OpenArt Hub v${hubUpdate!.latestVersion} is ready to install.`;
+  } else {
+    summary = isNo
+      ? `${appCount} ${appCount === 1 ? 'app' : 'apper'} har en ny versjon tilgjengelig.`
+      : `${appCount} ${appCount === 1 ? 'app' : 'apps'} have a new version available.`;
+  }
+
+  const body = isNo
+    ? `${summary} Helt valgfritt — oppdater når det passer deg.`
+    : `${summary} Completely optional — update whenever it suits you.`;
+
+  let notified = false;
+  const bridge = getAndroidBridge();
+  if (bridge?.showUpdateNotification) {
+    notified = Boolean(bridge.showUpdateNotification(title, body));
+  } else if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification(title, { body });
+      notified = true;
+    } catch {
+      notified = false;
+    }
+  }
+
+  if (notified) {
+    try {
+      localStorage.setItem(LAST_NOTIFIED_UPDATE_SIG_KEY, sig);
+    } catch {
+      // ignore
+    }
+  }
+  return notified;
 };

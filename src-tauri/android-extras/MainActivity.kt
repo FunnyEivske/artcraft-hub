@@ -1,6 +1,12 @@
 package com.openart.hub
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -10,6 +16,9 @@ import android.system.Os
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -18,6 +27,11 @@ import org.json.JSONObject
 import java.io.File
 
 class MainActivity : TauriActivity() {
+
+  companion object {
+    private const val UPDATE_CHANNEL_ID = "openart_updates"
+    private const val UPDATE_NOTIFICATION_ID = 2001
+  }
 
   private var currentBarDark: Boolean = true
   private var currentBarColor: Int = Color.parseColor("#16181f")
@@ -38,6 +52,24 @@ class MainActivity : TauriActivity() {
     // notification icons, display cutout, or bottom gesture navigation bar.
     applySystemBarInsets()
     applyBarAppearance(isDark = true, colorInt = currentBarColor)
+    ensureUpdateChannel()
+  }
+
+  private fun ensureUpdateChannel() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      try {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val channel = NotificationChannel(
+          UPDATE_CHANNEL_ID,
+          "OpenArt Updates",
+          NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
+          description = "Optional notifications when new OpenArt Hub or studio app versions are available."
+        }
+        manager.createNotificationChannel(channel)
+      } catch (_: Throwable) {
+      }
+    }
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -229,6 +261,105 @@ class MainActivity : TauriActivity() {
           addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         startActivity(intent)
+        true
+      } catch (_: Throwable) {
+        false
+      }
+    }
+
+    @JavascriptInterface
+    fun canPostNotifications(): Boolean {
+      return try {
+        val enabled = NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          val granted = ContextCompat.checkSelfPermission(
+            this@MainActivity,
+            Manifest.permission.POST_NOTIFICATIONS
+          ) == PackageManager.PERMISSION_GRANTED
+          enabled && granted
+        } else {
+          enabled
+        }
+      } catch (_: Throwable) {
+        false
+      }
+    }
+
+    @JavascriptInterface
+    fun requestNotificationPermission(): Boolean {
+      return try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+          val granted = ContextCompat.checkSelfPermission(
+            this@MainActivity,
+            Manifest.permission.POST_NOTIFICATIONS
+          ) == PackageManager.PERMISSION_GRANTED
+          if (!granted) {
+            runOnUiThread {
+              requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) { }
+            }
+            return true
+          }
+        }
+        canPostNotifications()
+      } catch (_: Throwable) {
+        false
+      }
+    }
+
+    @JavascriptInterface
+    fun openNotificationSettings(): Boolean {
+      return try {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+        } else {
+          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:$packageName")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+        }
+        startActivity(intent)
+        true
+      } catch (_: Throwable) {
+        try {
+          val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:$packageName")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          startActivity(fallback)
+          true
+        } catch (_: Throwable) {
+          false
+        }
+      }
+    }
+
+    @JavascriptInterface
+    fun showUpdateNotification(title: String, body: String): Boolean {
+      if (!canPostNotifications()) return false
+      return try {
+        ensureUpdateChannel()
+        val launchIntent = Intent(this@MainActivity, MainActivity::class.java).apply {
+          flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+          this@MainActivity,
+          UPDATE_NOTIFICATION_ID,
+          launchIntent,
+          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(this@MainActivity, UPDATE_CHANNEL_ID)
+          .setSmallIcon(applicationInfo.icon)
+          .setContentTitle(title)
+          .setContentText(body)
+          .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+          .setAutoCancel(true)
+          .setContentIntent(pendingIntent)
+          .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+          .build()
+        NotificationManagerCompat.from(this@MainActivity).notify(UPDATE_NOTIFICATION_ID, notification)
         true
       } catch (_: Throwable) {
         false

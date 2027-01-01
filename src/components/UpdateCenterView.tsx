@@ -1,11 +1,12 @@
 import React from 'react';
-import { RefreshCw, CheckCircle2, ArrowDownCircle, Sparkles, Clock, X } from 'lucide-react';
+import { RefreshCw, CheckCircle2, ArrowDownCircle, Sparkles, Clock, X, Bell, BellOff, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppReleaseInfo, DownloadProgressPayload, HubUpdateInfo } from '../types';
 import { AppTile } from './AppTile';
 import { BrandLogo } from './BrandLogo';
 import { formatDate } from '../services/date';
 import { QueueItem } from '../services/installQueue';
+import { getAndroidBridge, isAndroidPlatform } from '../services/android';
 
 interface UpdateCenterViewProps {
   apps: AppReleaseInfo[];
@@ -23,6 +24,9 @@ interface UpdateCenterViewProps {
   onCancelQueued?: (appId: string) => void;
   activeItem?: QueueItem | null;
   waitingCount?: number;
+  updateNotificationsOptIn?: boolean;
+  onToggleUpdateNotifications?: (enabled: boolean) => void;
+  os?: string;
 }
 
 export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
@@ -41,8 +45,16 @@ export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
   onCancelQueued,
   activeItem,
   waitingCount = 0,
+  updateNotificationsOptIn = false,
+  onToggleUpdateNotifications,
+  os,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isNo = i18n.language === 'nb' || i18n.language?.startsWith('no');
+  const isTablet = isAndroidPlatform(os);
+  const bridge = getAndroidBridge();
+  const needsAndroidPermission =
+    Boolean(isTablet && updateNotificationsOptIn && bridge && !bridge.canPostNotifications?.());
   const updates = apps.filter((a) => a.status === 'UpdateAvailable');
   const upToDate = apps.filter((a) => a.status === 'Installed');
   const hubUpdateAvailable = Boolean(hubUpdate?.updateAvailable);
@@ -107,6 +119,71 @@ export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Opt-in Update Notifications Card (Never Forced) */}
+      {onToggleUpdateNotifications && (
+        <div className="rounded-xl border border-ui-border bg-ui-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${
+                updateNotificationsOptIn
+                  ? 'bg-ui-accentSubtle text-ui-accent border-ui-accent/30'
+                  : 'bg-ui-surface-2 text-ui-muted border-ui-border'
+              }`}
+            >
+              {updateNotificationsOptIn ? <Bell className="w-5 h-5" /> : <BellOff className="w-5 h-5" />}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-semibold text-ui-text">
+                  {isNo ? 'Varsle meg ved nye oppdateringer' : 'Notify me about new updates'}
+                </h2>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-ui-surface-2 text-ui-muted border border-ui-border">
+                  {isNo ? 'Valgfritt' : 'Opt-in'}
+                </span>
+              </div>
+              <p className="text-xs text-ui-muted mt-0.5 leading-relaxed">
+                {isNo
+                  ? 'Du blir aldri tvunget til å oppdatere. Slå på hvis du vil få varsel når nye versjoner er klare — eller sjekk manuelt når du vil.'
+                  : 'You are never forced to update. Turn this on to receive a notification when new versions are ready — or check manually whenever you like.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 flex-shrink-0 self-start sm:self-center flex-wrap">
+            {needsAndroidPermission && (
+              <button
+                type="button"
+                onClick={() => bridge?.openNotificationSettings?.()}
+                className={`btn-secondary text-xs flex items-center gap-1.5 cursor-pointer ${
+                  isTablet ? 'h-10 px-3.5 rounded-xl' : 'h-8 px-3 rounded-lg'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <span>{isNo ? 'Tillat i Android' : 'Allow in Android'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => onToggleUpdateNotifications(!updateNotificationsOptIn)}
+              className={`text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
+                updateNotificationsOptIn ? 'btn-primary' : 'btn-secondary'
+              } ${isTablet ? 'h-10 px-4 rounded-xl' : 'h-8 px-3.5 rounded-lg'}`}
+            >
+              {updateNotificationsOptIn ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+              <span>
+                {updateNotificationsOptIn
+                  ? isNo
+                    ? 'Varsler på'
+                    : 'Notifications on'
+                  : isNo
+                  ? 'Slå på varsler'
+                  : 'Enable notifications'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Active Install & Update Queue Banner */}
       {(activeItem || waitingCount > 0) && (

@@ -17,7 +17,7 @@ interface ChangelogModalProps {
 }
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({
-  version = '2.0.2',
+  version = '2.0.3',
   onClose,
   onOpenOnboarding,
 }) => {

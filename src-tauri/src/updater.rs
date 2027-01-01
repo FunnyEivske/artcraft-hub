@@ -70,7 +70,6 @@ pub async fn check_hub_app_update() -> Result<HubUpdateInfo, String> {
                     .unwrap_or("")
                     .to_string();
                 let clean_tag = tag_name.trim_start_matches('v').to_string();
-                let update_available = is_newer_semver(&clean_tag, &current_version);
                 let release_name = json_data
                     .get("name")
                     .and_then(|v| v.as_str())
@@ -105,12 +104,15 @@ pub async fn check_hub_app_update() -> Result<HubUpdateInfo, String> {
                     }
                 }
 
+                let update_available =
+                    is_newer_semver(&clean_tag, &current_version) && download_url.is_some();
+
                 return Ok(HubUpdateInfo {
-                    current_version,
+                    current_version: current_version.clone(),
                     latest_version: if clean_tag.is_empty() {
-                        "2.0.0".to_string()
+                        current_version
                     } else {
-                        tag_name
+                        clean_tag
                     },
                     update_available,
                     release_name,
@@ -137,7 +139,6 @@ pub async fn check_hub_app_update() -> Result<HubUpdateInfo, String> {
             if let Some(tag) = location.split("/tag/").nth(1) {
                 let tag_name = tag.trim().to_string();
                 let clean_tag = tag_name.trim_start_matches('v').to_string();
-                let update_available = is_newer_semver(&clean_tag, &current_version);
                 let assets_url = format!(
                     "https://github.com/{}/releases/expanded_assets/{}",
                     REPO_OWNER_NAME, tag_name
@@ -164,29 +165,15 @@ pub async fn check_hub_app_update() -> Result<HubUpdateInfo, String> {
                     if let Some((n, u)) = select_best_asset(&pairs, os, arch) {
                         (Some(n.clone()), Some(u.clone()))
                     } else {
-                        let suffix = match os {
-                            "windows" => format!("_{}_x64-setup.exe", clean_tag),
-                            "macos" => {
-                                if arch == "aarch64" {
-                                    format!("_{}_aarch64.dmg", clean_tag)
-                                } else {
-                                    format!("_{}_x64.dmg", clean_tag)
-                                }
-                            }
-                            "android" => format!("_v{}_arm64-v8a.apk", clean_tag),
-                            _ => format!("_{}_amd64.AppImage", clean_tag),
-                        };
-                        let name = format!("OpenArt.Hub{}", suffix);
-                        let url = format!(
-                            "https://github.com/{}/releases/download/{}/{}",
-                            REPO_OWNER_NAME, tag_name, name
-                        );
-                        (Some(name), Some(url))
+                        (None, None)
                     };
+
+                let update_available =
+                    is_newer_semver(&clean_tag, &current_version) && download_url.is_some();
 
                 return Ok(HubUpdateInfo {
                     current_version,
-                    latest_version: tag_name.clone(),
+                    latest_version: clean_tag,
                     update_available,
                     release_name: format!("OpenArt Hub {}", tag_name),
                     release_notes: "Ny offisiell versjon av OpenArt Hub.".to_string(),
@@ -245,7 +232,17 @@ pub async fn download_and_install_hub_update(
         .map_err(|e| format!("Nettverksfeil ved nedlasting: {}", e))?;
 
     if !resp.status().is_success() {
-        return Err("Kunne ikke hente oppdateringspakken fra GitHub Releases.".to_string());
+        let status_code = resp.status().as_u16();
+        if status_code == 404 {
+            return Err(
+                "Oppdateringspakken er ikke ferdig lastet opp på GitHub ennå (HTTP 404). Prøv igjen om et par minutter."
+                    .to_string(),
+            );
+        }
+        return Err(format!(
+            "Kunne ikke hente oppdateringspakken fra GitHub Releases (HTTP {}).",
+            status_code
+        ));
     }
 
     let total_size = resp.content_length().unwrap_or(25_000_000);

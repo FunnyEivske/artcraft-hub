@@ -227,7 +227,7 @@ export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-ui-text">
-                    OpenArt Hub v{hubUpdate.latestVersion}
+                    OpenArt Hub v{hubUpdate.latestVersion.replace(/^v/i, '')}
                   </h3>
                   <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500 text-white shadow-xs">
                     {t('updates.newHubVersion')}

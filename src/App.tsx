@@ -491,18 +491,19 @@ export function App() {
     async (app: AppReleaseInfo, targetType: 'native' | 'web') => {
       try {
         if (app.app_id === 'openart-hub' || app.app_id === 'artcraft-hub') {
+          const cleanVer = (app.latest_version || '').replace(/^v/i, '').trim();
           const fallbackName =
             systemInfo?.os === 'macos'
-              ? `OpenArt.Hub_${app.latest_version}_aarch64.dmg`
+              ? `OpenArt.Hub_${cleanVer}_aarch64.dmg`
               : systemInfo?.os === 'linux'
-              ? `OpenArt.Hub_${app.latest_version}_amd64.AppImage`
+              ? `OpenArt.Hub_${cleanVer}_amd64.AppImage`
               : systemInfo?.os === 'android'
-              ? `OpenArt.Hub_v${app.latest_version}_arm64-v8a.apk`
-              : `OpenArt.Hub_${app.latest_version}_x64-setup.exe`;
+              ? `OpenArt.Hub_v${cleanVer}_arm64-v8a.apk`
+              : `OpenArt.Hub_${cleanVer}_x64-setup.exe`;
           const fileName = app.native_asset_name || fallbackName;
           const downloadUrl =
             app.native_download_url ||
-            `https://github.com/FunnyEivske/artcraft-hub/releases/download/v${app.latest_version}/${fileName}`;
+            `https://github.com/FunnyEivske/artcraft-hub/releases/download/v${cleanVer}/${fileName}`;
           showToast('Laster ned nyeste OpenArt Hub...', 'info');
           await downloadAndInstallHubUpdate(downloadUrl, fileName);
           return;

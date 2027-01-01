@@ -4,7 +4,7 @@
 
 <img src="./src-tauri/icons/128x128@2x.png" alt="OpenArt Hub Logo" width="128" height="128" />
 
-### Open-Source, Offline-First & Privacy-Focused Creative Suite Hub (V2.0.0)
+### Open-Source, Offline-First & Privacy-Focused Creative Suite Hub (V2)
 **A free, private, local-first alternative to proprietary creative cloud launchers.**  
 Manage, install, launch, and update your creative apps across Windows, macOS, Linux, and Android — with zero telemetry, zero forced updates, and 100% local privacy.
 
@@ -29,22 +29,22 @@ OpenArt Hub is designed from the ground up to respect creators and their digital
 
 ---
 
-## 📥 Download OpenArt Hub (v2.0.0)
+## 📥 Download OpenArt Hub (Latest Release)
 
-Download the latest release (**v2.0.0**) for your computer, phone, or tablet:
+Every button below links directly to the **latest release** for your computer, phone, or tablet:
 
 <div align="center">
 
 | Operating System | Architecture | File Format | Direct Download Button |
 | :--- | :--- | :--- | :---: |
-| 🪟 **Windows** | 64-bit (`x64`) | `.exe` Installer | [![Download Windows](https://img.shields.io/badge/Download-Windows_EXE-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub_2.0.0_x64-setup.exe) |
-| 🪟 **Windows (MSI)** | 64-bit (`x64`) | `.msi` Package | [![Download MSI](https://img.shields.io/badge/Download-Windows_MSI-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub_2.0.0_x64_en-US.msi) |
-| 🍏 **macOS** | Apple Silicon (`M1/M2/M3/M4`) | `.dmg` Disk Image | [![Download Apple Silicon](https://img.shields.io/badge/Download-macOS_Apple_Silicon-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub_2.0.0_aarch64.dmg) |
-| 🍏 **macOS** | Intel (`x86_64`) | `.dmg` Disk Image | [![Download Intel Mac](https://img.shields.io/badge/Download-macOS_Intel-555555?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub_2.0.0_x64.dmg) |
-| 🐧 **Linux** | Universal (`x86_64`) | `.AppImage` | [![Download AppImage](https://img.shields.io/badge/Download-Linux_AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub_2.0.0_amd64.AppImage) |
-| 🐧 **Linux (Debian/Ubuntu)** | 64-bit (`amd64`) | `.deb` Package | [![Download DEB](https://img.shields.io/badge/Download-Ubuntu%2FDebian_DEB-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub_2.0.0_amd64.deb) |
-| 🐧 **Linux (Fedora/RHEL)** | 64-bit (`x86_64`) | `.rpm` Package | [![Download RPM](https://img.shields.io/badge/Download-Fedora_RPM-51A2DA?style=for-the-badge&logo=fedora&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub-2.0.0-1.x86_64.rpm) |
-| 🤖 **Android** | Tablet & Phone (`arm64-v8a`) | `.apk` Installer | [![Download Android APK](https://img.shields.io/badge/Download-Android_APK-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/FunnyEivske/artcraft-hub/releases/download/v2.0.0/OpenArt.Hub_v2.0.0_arm64-v8a.apk) |
+| 🪟 **Windows** | 64-bit (`x64`) | `.exe` Installer | [![Download Windows](https://img.shields.io/badge/Download-Windows_EXE-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
+| 🪟 **Windows (MSI)** | 64-bit (`x64`) | `.msi` Package | [![Download MSI](https://img.shields.io/badge/Download-Windows_MSI-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
+| 🍏 **macOS** | Apple Silicon (`M1/M2/M3/M4`) | `.dmg` Disk Image | [![Download Apple Silicon](https://img.shields.io/badge/Download-macOS_Apple_Silicon-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
+| 🍏 **macOS** | Intel (`x86_64`) | `.dmg` Disk Image | [![Download Intel Mac](https://img.shields.io/badge/Download-macOS_Intel-555555?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
+| 🐧 **Linux** | Universal (`x86_64`) | `.AppImage` | [![Download AppImage](https://img.shields.io/badge/Download-Linux_AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
+| 🐧 **Linux (Debian/Ubuntu)** | 64-bit (`amd64`) | `.deb` Package | [![Download DEB](https://img.shields.io/badge/Download-Ubuntu%2FDebian_DEB-E95420?style=for-the-badge&logo=ubuntu&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
+| 🐧 **Linux (Fedora/RHEL)** | 64-bit (`x86_64`) | `.rpm` Package | [![Download RPM](https://img.shields.io/badge/Download-Fedora_RPM-51A2DA?style=for-the-badge&logo=fedora&logoColor=white)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
+| 🤖 **Android** | Tablet & Phone (`arm64-v8a`) | `.apk` Installer | [![Download Android APK](https://img.shields.io/badge/Download-Android_APK-3DDC84?style=for-the-badge&logo=android&logoColor=black)](https://github.com/FunnyEivske/artcraft-hub/releases/latest) |
 
 👉 **[View All Release Assets and SHA-256 Checksums on GitHub](https://github.com/FunnyEivske/artcraft-hub/releases/latest)**
 
@@ -54,10 +54,10 @@ Download the latest release (**v2.0.0**) for your computer, phone, or tablet:
 
 ## 📱 Android & Lenovo Idea Tab Pro Gen 2
 
-OpenArt Hub V2.0.0 ships with an **Android APK (`arm64-v8a`)** designed for creative tablets — with **Lenovo Idea Tab Pro Gen 2 (`3504×2190`, `144 Hz`)** and **Lenovo Tab Pen Plus** as Priority #1.
+OpenArt Hub V2 ships with an **Android APK (`arm64-v8a`)** designed for creative tablets — with **Lenovo Idea Tab Pro Gen 2 (`3504×2190`, `144 Hz`)** and **Lenovo Tab Pen Plus** as Priority #1.
 
 ### How to install on your tablet or phone
-1. Download `OpenArt.Hub_v2.0.0_arm64-v8a.apk` from the [Releases page](https://github.com/FunnyEivske/artcraft-hub/releases/latest).
+1. Download the latest `OpenArt.Hub_v*_arm64-v8a.apk` from the [Releases page](https://github.com/FunnyEivske/artcraft-hub/releases/latest).
 2. Tap the `.apk` file in your Files app and allow *"Install unknown apps"* once in Android settings.
 3. Open **OpenArt Hub** to browse, install, and update Android creative apps directly (such as Krita Android and the native ArtCraft Android apps from [`openart-android-apps`](https://github.com/FunnyEivske/openart-android-apps)).
 4. **Tip for Lenovo Tab Pen Plus:** Disable global system *"pen shortcuts"* in tablet settings if you want drawing apps to receive the pen side-button directly.
@@ -117,12 +117,14 @@ That script automatically:
 
 ---
 
-## ✨ What's New in V2.0.0
+## ✨ What's New in V2
 
 - **Redesigned UI & Themes:** Dark, **OLED**, Light, and System themes + 5 accent color presets + Command Palette (`Ctrl K` on Linux/Windows, `⌘K` on macOS).
+- **Tablet Mode & Safe-Area Support:** Tailored touch/stylus-friendly layout for Android tablets with proper status bar and navigation bar padding (`WindowInsetsCompat`) and synced system bar colors.
+- **In-App Self-Updates & Opt-In Notifications:** Update OpenArt Hub and creative apps directly inside the app with SHA-256 verification. Update notifications are strictly opt-in (off by default) and updates are never forced.
 - **Modular Rust Backend:** Split monolithic commands into clean modules with parallel release fetching, 15-minute disk cache, accurate OS/architecture asset matching, and Linux AppImage/tar installation.
-- **Phone & Tablet Guide:** Compact Google Material `devices` icon at the bottom of the sidebar with step-by-step Android installation instructions and Lenovo Tab Pen Plus tips.
-- **Human-Gated Android Updates:** Curated catalog + SHA-256 verification before APK installation.
+- **Phone & Tablet Guide:** Context-aware Google Material `devices` icon showing PC instructions on desktop and tablet instructions on Android, including Lenovo Tab Pen Plus tips.
+- **Human-Gated Android Updates:** Curated catalog + SHA-256 verification before APK installation, only prompting once your platform's installer asset is actually uploaded.
 
 ---
 

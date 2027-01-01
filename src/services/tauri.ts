@@ -13,7 +13,7 @@ import {
   SystemInfo,
 } from '../types';
 
-export const HUB_FALLBACK_VERSION = '2.0.3';
+export const HUB_FALLBACK_VERSION = '2.0.4';
 
 export const isTauri = (): boolean => {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

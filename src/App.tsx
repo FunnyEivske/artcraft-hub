@@ -52,8 +52,10 @@ import {
   getAndroidBridge,
   getUpdateNotificationsOptIn,
   isAndroidPlatform,
+  isAppFromPlayStore,
   mergeAndroidInstallState,
   notifyUserOfUpdatesIfOptedIn,
+  openInPlayStore,
   setUpdateNotificationsOptIn,
   syncAndroidSystemBars,
 } from './services/android';
@@ -547,6 +549,22 @@ export function App() {
   });
 
   const handleInstall = (app: AppReleaseInfo, targetType: 'native' | 'web' = 'native') => {
+    if (
+      targetType === 'native' &&
+      isAndroidPlatform(systemInfo?.os) &&
+      app.status === 'UpdateAvailable' &&
+      app.android_package_name &&
+      isAppFromPlayStore(app.android_package_name)
+    ) {
+      openInPlayStore(app.android_package_name);
+      showToast(
+        isNo
+          ? `Åpner Google Play for å oppdatere ${app.app_name}.`
+          : `Opening Google Play to update ${app.app_name}.`,
+        'info'
+      );
+      return;
+    }
     enqueue(app, targetType);
   };
 

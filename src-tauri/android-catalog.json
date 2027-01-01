@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2027-01-01T11:06:53Z",
+  "updated_at": "2027-01-01T13:14:11Z",
   "curated_by": "FunnyEivske",
   "release_policy": "human-gated-pinned-commits",
   "apps": [
@@ -18,8 +18,25 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Offisiell KDE arm64-v8a APK med full st\u00f8tte for Lenovo Tab Pen Plus (4096 trykkniv\u00e5er, helning og h\u00e5ndflateavvisning).",
+      "release_notes": "Offisiell Krita for Android (org.krita) — støtter både Google Play Store og direkte KDE-APK med full Lenovo Tab Pen Plus-støtte (4096 trykknivåer, helning og håndflateavvisning) samt automatisk gjenkjenning hvis allerede installert.",
       "published_at": "2026-10-14T00:00:00Z"
+    },
+    {
+      "app_id": "blender",
+      "name": "Blender Android",
+      "package_name": "org.blender.blender",
+      "version_name": "5.3.1",
+      "version_code": 5030101,
+      "upstream_repo": "Wanderson-Magalhaes/blender_for_android",
+      "upstream_ref": "v5.3.1-android",
+      "upstream_commit": null,
+      "apk_url": "https://github.com/Wanderson-Magalhaes/blender_for_android/releases/download/v5.3.1-android/Blender-Android-5.3.1-Full-Standard.apk",
+      "sha256": null,
+      "stylus_ready": true,
+      "lenovo_pen_plus": true,
+      "wasm_fallback": false,
+      "release_notes": "Uoffisiell community-port av Blender 5.3.1 for Android (arm64-v8a, krever Vulkan 1.1+ / Android 12+). Støtter penn, touch-kontroller og automatisk gjenkjenning hvis allerede installert.",
+      "published_at": "2026-11-20T21:05:37Z"
     },
     {
       "app_id": "vectorcraft",
@@ -35,7 +52,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: bezier/node-redigering p\u00e5 sideknapp, snap/modifier-knapper og h\u00e5ndflateavvisning.",
+      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: bezier/node-redigering på sideknapp, snap/modifier-knapper og håndflateavvisning.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -52,7 +69,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: 4096 trykkniv\u00e5er, helning, viskel\u00e6r p\u00e5 sideknapp, maske-snarvei og stort minnebudsjett.",
+      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: 4096 trykknivåer, helning, viskelær på sideknapp, maske-snarvei og stort minnebudsjett.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -69,7 +86,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Native Android arm64-v8a-utgave for 2D-animasjon med pennest\u00f8tte. Venter p\u00e5 f\u00f8rste manuelt godkjente upstream-commit.",
+      "release_notes": "Native Android arm64-v8a-utgave for 2D-animasjon med pennestøtte. Venter på første manuelt godkjente upstream-commit.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -86,7 +103,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Native Android arm64-v8a-utgave for 3D-teksturmaling med trykkf\u00f8lsom penn. Venter p\u00e5 f\u00f8rste manuelt godkjente upstream-commit.",
+      "release_notes": "Native Android arm64-v8a-utgave for 3D-teksturmaling med trykkfølsom penn. Venter på første manuelt godkjente upstream-commit.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -103,7 +120,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
-      "release_notes": "Native Android arm64-v8a-utgave for prosedyrelle PBR-materialer. Venter p\u00e5 f\u00f8rste manuelt godkjente upstream-commit.",
+      "release_notes": "Native Android arm64-v8a-utgave for prosedyrelle PBR-materialer. Venter på første manuelt godkjente upstream-commit.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -120,7 +137,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: presis tidslinjeskrubbing, kutt p\u00e5 sideknapp, spill/pause og stort minnebudsjett for video.",
+      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: presis tidslinjeskrubbing, kutt på sideknapp, spill/pause og stort minnebudsjett for video.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -137,7 +154,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: f\u00f8r/etter-knapp p\u00e5 pennen, maskepensel med trykkf\u00f8lsomhet og RAW-minnebudsjett.",
+      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: før/etter-knapp på pennen, maskepensel med trykkfølsomhet og RAW-minnebudsjett.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -154,7 +171,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Native Android arm64-v8a-utgave for PDF-merknader og signering med penn. Venter p\u00e5 f\u00f8rste manuelt godkjente upstream-commit.",
+      "release_notes": "Native Android arm64-v8a-utgave for PDF-merknader og signering med penn. Venter på første manuelt godkjente upstream-commit.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -171,7 +188,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: keyframe-knapp p\u00e5 pennen, maske/rotoskop-snarveier og stort minnebudsjett for effekter.",
+      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: keyframe-knapp på pennen, maske/rotoskop-snarveier og stort minnebudsjett for effekter.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -205,7 +222,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: node- og fargevelger p\u00e5 pennen, guider/snap-snarveier og h\u00e5ndflateavvisning.",
+      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: node- og fargevelger på pennen, guider/snap-snarveier og håndflateavvisning.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -239,7 +256,7 @@
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
-      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: line\u00e6r presisjonskurve, Snap/Ortho/M\u00e5l-knapper og teknisk tegning med penn.",
+      "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: lineær presisjonskurve, Snap/Ortho/Mål-knapper og teknisk tegning med penn.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -256,7 +273,7 @@
       "stylus_ready": false,
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
-      "release_notes": "Native Android arm64-v8a-utgave for tekstbehandling og notater. Venter p\u00e5 f\u00f8rste manuelt godkjente upstream-commit.",
+      "release_notes": "Native Android arm64-v8a-utgave for tekstbehandling og notater. Venter på første manuelt godkjente upstream-commit.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -273,7 +290,7 @@
       "stylus_ready": false,
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
-      "release_notes": "Native Android arm64-v8a-utgave for presentasjoner og lysbilder. Venter p\u00e5 f\u00f8rste manuelt godkjente upstream-commit.",
+      "release_notes": "Native Android arm64-v8a-utgave for presentasjoner og lysbilder. Venter på første manuelt godkjente upstream-commit.",
       "published_at": "2027-01-01T00:38:03Z"
     },
     {
@@ -290,7 +307,7 @@
       "stylus_ready": false,
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
-      "release_notes": "Native Android arm64-v8a-utgave for regneark og dataanalyse. Venter p\u00e5 f\u00f8rste manuelt godkjente upstream-commit.",
+      "release_notes": "Native Android arm64-v8a-utgave for regneark og dataanalyse. Venter på første manuelt godkjente upstream-commit.",
       "published_at": "2027-01-01T00:38:03Z"
     }
   ]

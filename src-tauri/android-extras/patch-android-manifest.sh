@@ -49,6 +49,7 @@ for perm_name in [
 # 2. Android 11+ package visibility queries for Krita & all OpenArt creative apps
 packages = [
     "org.krita",
+    "org.blender.blender",
     "com.openart.vectorcraft",
     "com.openart.photocraft",
     "com.openart.anicraft",

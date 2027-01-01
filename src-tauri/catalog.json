@@ -333,7 +333,11 @@
     "repo": "blender/blender",
     "homepage": "https://www.blender.org/download/releases/",
     "supports_web_wasm": false,
-    "android": null
+    "android": {
+      "package_name": "org.blender.blender",
+      "stylus_optimized": true,
+      "apk_channel": "community"
+    }
   },
   {
     "id": "krita",

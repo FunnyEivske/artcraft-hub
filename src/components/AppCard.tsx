@@ -4,7 +4,13 @@ import { Ellipsis, ScrollText, ExternalLink, Download, Trash2, Play, RefreshCw, 
 import { useTranslation } from 'react-i18next';
 import { AppReleaseInfo, DownloadProgressPayload } from '../types';
 import { AppTile } from './AppTile';
-import { isAndroidPlatform, openExternalLink } from '../services/android';
+import {
+  PLAY_STORE_APPS,
+  isAndroidPlatform,
+  isAppFromPlayStore,
+  openExternalLink,
+  openInPlayStore,
+} from '../services/android';
 
 export interface AppItemProps {
   app: AppReleaseInfo;
@@ -136,7 +142,9 @@ const AppMenu: React.FC<{
 
   const repoUrl =
     app.app_id === 'blender'
-      ? 'https://www.blender.org/download/releases/'
+      ? isTablet
+        ? 'https://github.com/Wanderson-Magalhaes/blender_for_android/releases'
+        : 'https://www.blender.org/download/releases/'
       : app.app_id === 'krita'
       ? 'https://krita.org/en/download/'
       : app.app_id === 'audacity'
@@ -249,7 +257,8 @@ export const AppRow: React.FC<AppItemProps> = ({
   onCancelQueued,
   isTablet: isTabletProp,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isNo = i18n.language === 'nb' || i18n.language?.startsWith('no');
   const isTablet = isTabletProp ?? isAndroidPlatform();
   const [notesOpen, setNotesOpen] = useState(false);
   const busy = isActive(progress);
@@ -257,6 +266,9 @@ export const AppRow: React.FC<AppItemProps> = ({
   const hasUpdate = app.status === 'UpdateAvailable';
   const isQueued = Boolean(queuePosition && queuePosition > 0);
   const hasDownloadUrl = Boolean(app.native_download_url);
+  const isUnofficialCommunity = isTablet && app.app_id === 'blender';
+  const playStorePkg = isTablet ? PLAY_STORE_APPS[app.app_id] : undefined;
+  const installedFromPlay = isTablet && isInstalled && isAppFromPlayStore(app.android_package_name);
   const btnHeight = isTablet ? 'h-10 px-4 rounded-xl' : 'h-7 px-3 rounded-md';
 
   return (
@@ -269,6 +281,16 @@ export const AppRow: React.FC<AppItemProps> = ({
             <span className={`${isTablet ? 'text-sm' : 'text-[13px]'} font-semibold text-ui-text truncate`}>
               {app.app_name}
             </span>
+            {isUnofficialCommunity && (
+              <span className="inline-flex items-center text-[10px] font-medium text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full border border-amber-500/30">
+                {isNo ? 'Uoffisiell port' : 'Unofficial'}
+              </span>
+            )}
+            {installedFromPlay && (
+              <span className="inline-flex items-center text-[10px] font-medium text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-full border border-emerald-500/30">
+                Google Play
+              </span>
+            )}
             {isTablet && app.stylus_ready && (
               <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ui-accent bg-ui-accentSubtle px-1.5 py-0.5 rounded-full border border-ui-accent/25">
                 <PenTool className="w-2.5 h-2.5" />
@@ -345,14 +367,26 @@ export const AppRow: React.FC<AppItemProps> = ({
               <span>{t('apps.comingSoon')}</span>
             </button>
           ) : (
-            <button
-              type="button"
-              className={`btn-primary text-xs ${btnHeight} flex items-center gap-1.5 cursor-pointer`}
-              onClick={() => onInstall(app, 'native')}
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{t('common.install')}</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              {playStorePkg && (
+                <button
+                  type="button"
+                  className={`btn-secondary text-xs ${btnHeight} flex items-center gap-1 cursor-pointer`}
+                  onClick={() => openInPlayStore(playStorePkg)}
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  <span>Play Store</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className={`btn-primary text-xs ${btnHeight} flex items-center gap-1.5 cursor-pointer`}
+                onClick={() => onInstall(app, 'native')}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{t('common.install')}</span>
+              </button>
+            </div>
           )}
 
           <AppMenu
@@ -386,7 +420,8 @@ export const AppCard: React.FC<AppItemProps> = ({
   onCancelQueued,
   isTablet: isTabletProp,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isNo = i18n.language === 'nb' || i18n.language?.startsWith('no');
   const isTablet = isTabletProp ?? isAndroidPlatform();
   const [notesOpen, setNotesOpen] = useState(false);
   const busy = isActive(progress);
@@ -394,6 +429,9 @@ export const AppCard: React.FC<AppItemProps> = ({
   const hasUpdate = app.status === 'UpdateAvailable';
   const isQueued = Boolean(queuePosition && queuePosition > 0);
   const hasDownloadUrl = Boolean(app.native_download_url);
+  const isUnofficialCommunity = isTablet && app.app_id === 'blender';
+  const playStorePkg = isTablet ? PLAY_STORE_APPS[app.app_id] : undefined;
+  const installedFromPlay = isTablet && isInstalled && isAppFromPlayStore(app.android_package_name);
   const cardBtnHeight = isTablet ? 'h-11 text-[13px] rounded-xl' : 'h-8 text-xs rounded-lg';
 
   return (
@@ -409,6 +447,16 @@ export const AppCard: React.FC<AppItemProps> = ({
               <span className="text-[11px] text-ui-muted truncate">
                 {t(`appCategories.${app.app_id.toLowerCase()}`, { defaultValue: app.category })}
               </span>
+              {isUnofficialCommunity && (
+                <span className="inline-flex items-center text-[10px] font-medium text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded-full border border-amber-500/30">
+                  {isNo ? 'Uoffisiell port' : 'Unofficial'}
+                </span>
+              )}
+              {installedFromPlay && (
+                <span className="inline-flex items-center text-[10px] font-medium text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-full border border-emerald-500/30">
+                  Google Play
+                </span>
+              )}
               {isTablet && app.stylus_ready && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ui-accent bg-ui-accentSubtle px-1.5 py-0.5 rounded-full border border-ui-accent/25">
                   <PenTool className="w-2.5 h-2.5" />
@@ -478,14 +526,26 @@ export const AppCard: React.FC<AppItemProps> = ({
             <span>{t('apps.comingSoon')}</span>
           </button>
         ) : (
-          <button
-            type="button"
-            className={`btn-primary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 cursor-pointer`}
-            onClick={() => onInstall(app, 'native')}
-          >
-            <Download className="w-4 h-4" />
-            <span>{t('common.install')}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {playStorePkg && (
+              <button
+                type="button"
+                className={`btn-secondary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 cursor-pointer`}
+                onClick={() => openInPlayStore(playStorePkg)}
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Play Store</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className={`btn-primary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 cursor-pointer`}
+              onClick={() => onInstall(app, 'native')}
+            >
+              <Download className="w-4 h-4" />
+              <span>{t('common.install')}</span>
+            </button>
+          </div>
         )}
       </div>
     </div>

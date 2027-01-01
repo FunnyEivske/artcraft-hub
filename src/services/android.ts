@@ -26,6 +26,8 @@ export interface OpenArtAndroidBridge {
   requestNotificationPermission?: () => boolean;
   openNotificationSettings?: () => boolean;
   showUpdateNotification?: (title: string, body: string) => boolean;
+  isInstalledFromPlayStore?: (pkg: string) => boolean;
+  openPlayStore?: (pkg: string) => boolean;
 }
 
 declare global {
@@ -83,6 +85,27 @@ export const openExternalLink = (url: string) => {
   window.open(url, '_blank', 'noreferrer');
 };
 
+export const PLAY_STORE_APPS: Record<string, string> = {
+  krita: 'org.krita',
+};
+
+export const openInPlayStore = (pkg: string): void => {
+  const bridge = getAndroidBridge();
+  if (bridge?.openPlayStore && bridge.openPlayStore(pkg)) {
+    return;
+  }
+  openExternalLink(`https://play.google.com/store/apps/details?id=${encodeURIComponent(pkg)}`);
+};
+
+export const isAppFromPlayStore = (pkg?: string): boolean => {
+  if (!pkg) return false;
+  try {
+    return Boolean(getAndroidBridge()?.isInstalledFromPlayStore?.(pkg));
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Merges live Android PackageManager install status & versionName into the catalog list
  * so installing/updating an APK via the Android package installer immediately updates the UI.
@@ -105,8 +128,9 @@ export const mergeAndroidInstallState = (apps: AppReleaseInfo[]): AppReleaseInfo
         };
       }
       const installedVer = bridge.getInstalledVersion(pkg) || app.latest_version;
-      const cleanInstalled = installedVer.replace(/^v/i, '').trim();
-      const cleanLatest = (app.latest_version || '').replace(/^v/i, '').trim();
+      // Strip trailing device/channel suffixes (e.g. Blender's "5.3.1 (S24 Ultra)")
+      const cleanInstalled = installedVer.replace(/^v/i, '').trim().split(/\s+/)[0] || '';
+      const cleanLatest = (app.latest_version || '').replace(/^v/i, '').trim().split(/\s+/)[0] || '';
       const isPlanned = cleanLatest.endsWith('-planned');
       const hasUpdate =
         Boolean(app.native_download_url) &&

@@ -254,6 +254,47 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
+    fun isInstalledFromPlayStore(pkg: String): Boolean {
+      if (pkg.isBlank()) return false
+      return try {
+        val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          packageManager.getInstallSourceInfo(pkg).installingPackageName
+        } else {
+          @Suppress("DEPRECATION")
+          packageManager.getInstallerPackageName(pkg)
+        }
+        installer == "com.android.vending"
+      } catch (_: Throwable) {
+        false
+      }
+    }
+
+    @JavascriptInterface
+    fun openPlayStore(pkg: String): Boolean {
+      if (pkg.isBlank()) return false
+      return try {
+        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(marketIntent)
+        true
+      } catch (_: Throwable) {
+        try {
+          val webIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://play.google.com/store/apps/details?id=$pkg")
+          ).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          }
+          startActivity(webIntent)
+          true
+        } catch (_: Throwable) {
+          false
+        }
+      }
+    }
+
+    @JavascriptInterface
     fun openExternalUrl(url: String): Boolean {
       if (url.isBlank()) return false
       return try {

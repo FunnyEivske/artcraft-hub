@@ -1,5 +1,7 @@
 use std::fs::{self, File};
+use std::io::{BufWriter, Write};
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use sha2::{Digest, Sha256};
@@ -95,6 +97,51 @@ pub async fn install_or_update_app(
     fs::create_dir_all(&apps_dir).map_err(|e| e.to_string())?;
     fs::create_dir_all(&webapps_dir).map_err(|e| e.to_string())?;
 
+    let os = std::env::consts::OS;
+    let raw_name = download_url
+        .split('?')
+        .next()
+        .unwrap_or("")
+        .split('/')
+        .last()
+        .unwrap_or("");
+    let lower_name = raw_name.to_lowercase();
+    let app_name = find_catalog_entry(&app_id)
+        .map(|e| e.name)
+        .unwrap_or_else(|| app_id.clone());
+
+    let is_zip = lower_name.ends_with(".zip");
+    let is_tar = lower_name.ends_with(".tar.xz") || lower_name.ends_with(".tar.gz");
+    let is_appimage = lower_name.ends_with(".appimage");
+    let is_dmg = lower_name.ends_with(".dmg");
+    let is_apk = lower_name.ends_with(".apk");
+
+    let installer_name = if is_zip {
+        "archive.zip".to_string()
+    } else if is_appimage {
+        format!("{}.AppImage", app_id)
+    } else if !raw_name.is_empty() {
+        raw_name.to_string()
+    } else {
+        match os {
+            "windows" => format!("{}-setup.msi", app_id),
+            "macos" => format!("{}.dmg", app_id),
+            "android" => format!("{}.apk", app_id),
+            _ => format!("{}.AppImage", app_id),
+        }
+    };
+
+    let target_file = if target_type == "web" {
+        webapps_dir.join("package.zip")
+    } else {
+        apps_dir.join(&installer_name)
+    };
+    let part_file = if target_type == "web" {
+        webapps_dir.join("package.zip.part")
+    } else {
+        apps_dir.join(format!("{}.part", installer_name))
+    };
+
     emit_progress(
         &app,
         &app_id,
@@ -106,45 +153,79 @@ pub async fn install_or_update_app(
     );
 
     let client = reqwest::Client::builder()
-        .user_agent("OpenArt-Hub/2.0")
+        .user_agent("OpenArt-Hub/2.0.4")
         .build()
         .unwrap_or_default();
 
     let response = client.get(&download_url).send().await;
-    let mut downloaded_bytes = Vec::new();
+    let mut current_bytes = 0u64;
+    let mut hasher = Sha256::new();
     let mut success_download = false;
 
     if let Ok(resp) = response {
         if resp.status().is_success() {
             let total_size = resp.content_length().unwrap_or(25_000_000);
+            let file = File::create(&part_file).map_err(|e| format!("Kunne ikke opprette midlertidig fil: {}", e))?;
+            let mut writer = BufWriter::with_capacity(64 * 1024, file);
             let mut stream = resp.bytes_stream();
-            let mut current_bytes = 0u64;
+            let mut last_emit = Instant::now();
+            let mut stream_err: Option<String> = None;
 
             while let Some(chunk) = stream.next().await {
-                if let Ok(bytes) = chunk {
-                    current_bytes += bytes.len() as u64;
-                    downloaded_bytes.extend_from_slice(&bytes);
-                    let percent = ((current_bytes as f32 / total_size as f32) * 90.0).min(90.0);
-                    emit_progress(
-                        &app,
-                        &app_id,
-                        current_bytes,
-                        total_size,
-                        percent,
-                        "downloading",
-                        &format!(
-                            "Laster ned... {:.1} MB / {:.1} MB",
-                            current_bytes as f64 / 1_048_576.0,
-                            total_size as f64 / 1_048_576.0
-                        ),
-                    );
+                match chunk {
+                    Ok(bytes) => {
+                        if let Err(e) = writer.write_all(&bytes) {
+                            stream_err = Some(format!("Kunne ikke skrive til disk: {}", e));
+                            break;
+                        }
+                        hasher.update(&bytes);
+                        current_bytes += bytes.len() as u64;
+                        if last_emit.elapsed() >= Duration::from_millis(200) {
+                            let percent = ((current_bytes as f32 / total_size as f32) * 90.0).min(90.0);
+                            emit_progress(
+                                &app,
+                                &app_id,
+                                current_bytes,
+                                total_size,
+                                percent,
+                                "downloading",
+                                &format!(
+                                    "Laster ned... {:.1} MB / {:.1} MB",
+                                    current_bytes as f64 / 1_048_576.0,
+                                    total_size as f64 / 1_048_576.0
+                                ),
+                            );
+                            last_emit = Instant::now();
+                        }
+                    }
+                    Err(e) => {
+                        stream_err = Some(format!("Nedlasting avbrutt: {}", e));
+                        break;
+                    }
                 }
             }
+
+            if let Some(err_msg) = stream_err {
+                drop(writer);
+                let _ = fs::remove_file(&part_file);
+                emit_progress(&app, &app_id, 0, 100, 0.0, "error", &err_msg);
+                return Err(err_msg);
+            }
+
+            if let Err(e) = writer.flush() {
+                drop(writer);
+                let _ = fs::remove_file(&part_file);
+                let err_msg = format!("Kunne ikke lagre nedlastet fil: {}", e);
+                emit_progress(&app, &app_id, 0, 100, 0.0, "error", &err_msg);
+                return Err(err_msg);
+            }
+            drop(writer);
             success_download = true;
         }
     }
 
-    if !success_download || downloaded_bytes.is_empty() {
+    if !success_download || current_bytes == 0 {
+        let _ = fs::remove_file(&part_file);
         let err_msg = format!(
             "Kunne ikke laste ned {} fra {}. Filen er utilgjengelig.",
             app_id, download_url
@@ -153,9 +234,16 @@ pub async fn install_or_update_app(
         return Err(err_msg);
     }
 
+    let actual_hex: String = hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{:02x}", b))
+        .collect();
+
     if let Some(ref expected) = expected_sha256 {
         let trimmed = expected.trim();
-        if !trimmed.is_empty() && !verify_sha256(&downloaded_bytes, trimmed) {
+        if !trimmed.is_empty() && !actual_hex.eq_ignore_ascii_case(trimmed) {
+            let _ = fs::remove_file(&part_file);
             let err_msg = format!(
                 "Sikkerhetssjekk feilet for {}: SHA-256 sjekksummen stemmer ikke overens. Installasjonen ble avbrutt.",
                 app_id
@@ -164,18 +252,22 @@ pub async fn install_or_update_app(
                 "ERROR",
                 "integrity_check",
                 &err_msg,
-                Some(&format!("expected: {}", trimmed)),
+                Some(&format!("expected: {}, actual: {}", trimmed, actual_hex)),
             );
             emit_progress(&app, &app_id, 0, 100, 0.0, "error", &err_msg);
             return Err(err_msg);
         }
     }
 
+    let _ = fs::remove_file(&target_file);
+    fs::rename(&part_file, &target_file)
+        .map_err(|e| format!("Kunne ikke flytte nedlastet fil: {}", e))?;
+
     emit_progress(
         &app,
         &app_id,
-        downloaded_bytes.len() as u64,
-        downloaded_bytes.len() as u64,
+        current_bytes,
+        current_bytes,
         94.0,
         "extracting",
         "Klargjør og installerer applikasjonen...",
@@ -184,13 +276,11 @@ pub async fn install_or_update_app(
     let mut executable_path: Option<String> = None;
 
     if target_type == "web" {
-        // Offline WASM bundle extraction
-        let zip_file_path = webapps_dir.join("package.zip");
-        fs::write(&zip_file_path, &downloaded_bytes).map_err(|e| e.to_string())?;
-        let zip_clone = zip_file_path.clone();
+        // Offline web bundle extraction
+        let zip_file_path = target_file.clone();
         let dest_clone = webapps_dir.clone();
         let extracted = tokio::task::spawn_blocking(move || -> bool {
-            let ok = if let Ok(file) = File::open(&zip_clone) {
+            let ok = if let Ok(file) = File::open(&zip_file_path) {
                 if let Ok(mut archive) = zip::ZipArchive::new(file) {
                     archive.extract(&dest_clone).is_ok()
                 } else {
@@ -199,56 +289,19 @@ pub async fn install_or_update_app(
             } else {
                 false
             };
-            let _ = fs::remove_file(&zip_clone);
+            let _ = fs::remove_file(&zip_file_path);
             ok
         })
         .await
         .unwrap_or(false);
 
         if !extracted {
-            let err_msg = format!("Kunne ikke pakke ut offline WASM-pakken for {}.", app_id);
+            let err_msg = format!("Kunne ikke pakke ut offline-pakken for {}.", app_id);
             emit_progress(&app, &app_id, 0, 100, 0.0, "error", &err_msg);
             return Err(err_msg);
         }
         executable_path = Some(webapps_dir.to_string_lossy().to_string());
     } else {
-        let os = std::env::consts::OS;
-        let raw_name = download_url
-            .split('?')
-            .next()
-            .unwrap_or("")
-            .split('/')
-            .last()
-            .unwrap_or("");
-        let lower_name = raw_name.to_lowercase();
-        let app_name = find_catalog_entry(&app_id)
-            .map(|e| e.name)
-            .unwrap_or_else(|| app_id.clone());
-
-        let is_zip = lower_name.ends_with(".zip");
-        let is_tar = lower_name.ends_with(".tar.xz") || lower_name.ends_with(".tar.gz");
-        let is_appimage = lower_name.ends_with(".appimage");
-        let is_dmg = lower_name.ends_with(".dmg");
-        let is_apk = lower_name.ends_with(".apk");
-
-        let installer_name = if is_zip {
-            "archive.zip".to_string()
-        } else if is_appimage {
-            format!("{}.AppImage", app_id)
-        } else if !raw_name.is_empty() {
-            raw_name.to_string()
-        } else {
-            match os {
-                "windows" => format!("{}-setup.msi", app_id),
-                "macos" => format!("{}.dmg", app_id),
-                "android" => format!("{}.apk", app_id),
-                _ => format!("{}.AppImage", app_id),
-            }
-        };
-
-        let target_file = apps_dir.join(&installer_name);
-        fs::write(&target_file, &downloaded_bytes).map_err(|e| e.to_string())?;
-
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -394,8 +447,8 @@ pub async fn install_or_update_app(
             emit_progress(
                 &app,
                 &app_id,
-                downloaded_bytes.len() as u64,
-                downloaded_bytes.len() as u64,
+                current_bytes,
+                current_bytes,
                 97.0,
                 "installing",
                 &format!("Installasjonsprogrammet kjører for {}...", app_name),

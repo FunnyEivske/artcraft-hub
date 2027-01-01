@@ -73,6 +73,10 @@ if "com.openart.vectorcraft" not in text:
     if "<application" in text:
         text = text.replace("<application", f"{queries_block}\n    <application", 1)
 
+# 2b. Enable largeHeap on Android so large downloads/WebView never hit tight default heap limits
+if 'android:largeHeap="true"' not in text:
+    text = text.replace("<application", '<application\n        android:largeHeap="true"', 1)
+
 # 3. FileProvider for handing SHA-256-verified APKs safely to Android installer
 provider = """        <provider
             android:name="androidx.core.content.FileProvider"

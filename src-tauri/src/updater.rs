@@ -1,5 +1,6 @@
-use std::fs;
-use std::time::Duration;
+use std::fs::{self, File};
+use std::io::{BufWriter, Write};
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use tauri::{AppHandle, Emitter};
@@ -208,8 +209,9 @@ pub async fn download_and_install_hub_update(
     fs::create_dir_all(&updates_dir).map_err(|e| e.to_string())?;
 
     let target_file = updates_dir.join(file_name.trim());
+    let part_file = updates_dir.join(format!("{}.part", file_name.trim()));
     let client = reqwest::Client::builder()
-        .user_agent("OpenArt-Hub/2.0")
+        .user_agent("OpenArt-Hub/2.0.4")
         .build()
         .unwrap_or_default();
 
@@ -246,38 +248,64 @@ pub async fn download_and_install_hub_update(
     }
 
     let total_size = resp.content_length().unwrap_or(25_000_000);
+    let file = File::create(&part_file)
+        .map_err(|e| format!("Kunne ikke opprette midlertidig oppdateringsfil: {}", e))?;
+    let mut writer = BufWriter::with_capacity(64 * 1024, file);
     let mut stream = resp.bytes_stream();
-    let mut downloaded_bytes = Vec::new();
     let mut current_bytes = 0u64;
+    let mut last_emit = Instant::now();
 
     while let Some(chunk) = stream.next().await {
-        if let Ok(bytes) = chunk {
-            current_bytes += bytes.len() as u64;
-            downloaded_bytes.extend_from_slice(&bytes);
-            let percent = ((current_bytes as f32 / total_size as f32) * 95.0).min(95.0);
-            let _ = app.emit(
-                "download-progress",
-                DownloadProgressPayload {
-                    app_id: "openart-hub".into(),
-                    downloaded: current_bytes,
-                    total: total_size,
-                    percent,
-                    status: "downloading".into(),
-                    message: format!(
-                        "Laster ned oppdatering... {:.1} MB / {:.1} MB",
-                        current_bytes as f64 / 1_048_576.0,
-                        total_size as f64 / 1_048_576.0
-                    ),
-                },
-            );
+        match chunk {
+            Ok(bytes) => {
+                if let Err(e) = writer.write_all(&bytes) {
+                    drop(writer);
+                    let _ = fs::remove_file(&part_file);
+                    return Err(format!("Kunne ikke skrive oppdatering til disk: {}", e));
+                }
+                current_bytes += bytes.len() as u64;
+                if last_emit.elapsed() >= Duration::from_millis(200) {
+                    let percent = ((current_bytes as f32 / total_size as f32) * 95.0).min(95.0);
+                    let _ = app.emit(
+                        "download-progress",
+                        DownloadProgressPayload {
+                            app_id: "openart-hub".into(),
+                            downloaded: current_bytes,
+                            total: total_size,
+                            percent,
+                            status: "downloading".into(),
+                            message: format!(
+                                "Laster ned oppdatering... {:.1} MB / {:.1} MB",
+                                current_bytes as f64 / 1_048_576.0,
+                                total_size as f64 / 1_048_576.0
+                            ),
+                        },
+                    );
+                    last_emit = Instant::now();
+                }
+            }
+            Err(e) => {
+                drop(writer);
+                let _ = fs::remove_file(&part_file);
+                return Err(format!("Nedlasting av oppdatering ble avbrutt: {}", e));
+            }
         }
     }
 
-    if downloaded_bytes.len() < 1_000_000 {
+    if let Err(e) = writer.flush() {
+        drop(writer);
+        let _ = fs::remove_file(&part_file);
+        return Err(format!("Kunne ikke lagre oppdatering: {}", e));
+    }
+    drop(writer);
+
+    if current_bytes < 1_000_000 {
+        let _ = fs::remove_file(&part_file);
         return Err("Nedlastet oppdateringsfil var ufullstendig.".to_string());
     }
 
-    fs::write(&target_file, &downloaded_bytes)
+    let _ = fs::remove_file(&target_file);
+    fs::rename(&part_file, &target_file)
         .map_err(|e| format!("Kunne ikke lagre oppdatering: {}", e))?;
 
     #[cfg(unix)]
@@ -300,8 +328,8 @@ pub async fn download_and_install_hub_update(
         "download-progress",
         DownloadProgressPayload {
             app_id: "openart-hub".into(),
-            downloaded: downloaded_bytes.len() as u64,
-            total: downloaded_bytes.len() as u64,
+            downloaded: current_bytes,
+            total: current_bytes,
             percent: 100.0,
             status: "completed".into(),
             message: "Oppdatering klar! Starter installasjon...".into(),

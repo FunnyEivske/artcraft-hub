@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Ellipsis, ScrollText, ExternalLink, Download, Trash2, Play, RefreshCw, Clock, X } from 'lucide-react';
+import { Ellipsis, ScrollText, ExternalLink, Download, Trash2, Play, RefreshCw, Clock, X, PenTool } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppReleaseInfo, DownloadProgressPayload } from '../types';
 import { AppTile } from './AppTile';
+import { isAndroidPlatform, openExternalLink } from '../services/android';
 
 export interface AppItemProps {
   app: AppReleaseInfo;
@@ -14,6 +15,7 @@ export interface AppItemProps {
   progress?: DownloadProgressPayload;
   queuePosition?: number;
   onCancelQueued?: (appId: string) => void;
+  isTablet?: boolean;
 }
 
 const isActive = (p?: DownloadProgressPayload) =>
@@ -62,7 +64,8 @@ const AppMenu: React.FC<{
   onToggleNotes: () => void;
   notesOpen: boolean;
   onUninstall?: (app: AppReleaseInfo) => void;
-}> = ({ app, onToggleNotes, notesOpen, onUninstall }) => {
+  isTablet?: boolean;
+}> = ({ app, onToggleNotes, notesOpen, onUninstall, isTablet }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -157,14 +160,16 @@ const AppMenu: React.FC<{
       <button
         ref={buttonRef}
         type="button"
-        className="w-7 h-7 rounded-md flex items-center justify-center text-ui-muted hover:text-ui-text hover:bg-ui-surface-2 transition-colors cursor-pointer"
+        className={`rounded-lg flex items-center justify-center text-ui-muted hover:text-ui-text hover:bg-ui-surface-2 transition-colors cursor-pointer ${
+          isTablet ? 'w-10 h-10' : 'w-7 h-7 rounded-md'
+        }`}
         title="More actions"
         onClick={() => {
           if (!open) calculatePosition();
           setOpen((o) => !o);
         }}
       >
-        <Ellipsis className="w-3.5 h-3.5" />
+        <Ellipsis className={isTablet ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
       </button>
 
       {open &&
@@ -197,7 +202,13 @@ const AppMenu: React.FC<{
               href={repoUrl}
               target="_blank"
               rel="noreferrer"
-              onClick={() => setOpen(false)}
+              onClick={(e) => {
+                setOpen(false);
+                if (isAndroidPlatform()) {
+                  e.preventDefault();
+                  openExternalLink(repoUrl);
+                }
+              }}
             >
               <ExternalLink className="w-3.5 h-3.5 text-ui-muted" />
               <span>{t('apps.officialReleases')}</span>
@@ -236,32 +247,41 @@ export const AppRow: React.FC<AppItemProps> = ({
   progress,
   queuePosition,
   onCancelQueued,
+  isTablet: isTabletProp,
 }) => {
   const { t } = useTranslation();
+  const isTablet = isTabletProp ?? isAndroidPlatform();
   const [notesOpen, setNotesOpen] = useState(false);
   const busy = isActive(progress);
   const isInstalled = app.status !== 'NotInstalled';
   const hasUpdate = app.status === 'UpdateAvailable';
   const isQueued = Boolean(queuePosition && queuePosition > 0);
   const hasDownloadUrl = Boolean(app.native_download_url);
+  const btnHeight = isTablet ? 'h-10 px-4 rounded-xl' : 'h-7 px-3 rounded-md';
 
   return (
-    <div className="px-3.5 py-2 hover:bg-ui-surface-2/40 transition-colors">
+    <div className={`${isTablet ? 'px-4 py-3' : 'px-3.5 py-2'} hover:bg-ui-surface-2/40 transition-colors`}>
       <div className="flex items-center gap-3">
-        <AppTile app={app} size={30} />
+        <AppTile app={app} size={isTablet ? 38 : 30} />
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-semibold text-ui-text truncate">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`${isTablet ? 'text-sm' : 'text-[13px]'} font-semibold text-ui-text truncate`}>
               {app.app_name}
             </span>
+            {isTablet && app.stylus_ready && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ui-accent bg-ui-accentSubtle px-1.5 py-0.5 rounded-full border border-ui-accent/25">
+                <PenTool className="w-2.5 h-2.5" />
+                Penn
+              </span>
+            )}
             {hasUpdate && (
               <span className="text-[10px] font-medium text-ui-accent bg-ui-surface-2 px-1.5 py-0.5 rounded border border-ui-accent/40">
                 v{app.latest_version}
               </span>
             )}
           </div>
-          <div className="text-[11.5px] text-ui-muted truncate mt-0.5">
+          <div className={`${isTablet ? 'text-xs' : 'text-[11.5px]'} text-ui-muted truncate mt-0.5`}>
             {t(`appDescriptions.${app.app_id.toLowerCase()}`, { defaultValue: app.description })}
           </div>
         </div>
@@ -286,7 +306,7 @@ export const AppRow: React.FC<AppItemProps> = ({
           ) : isQueued ? (
             <button
               type="button"
-              className="btn-secondary text-xs h-7 px-2.5 rounded-md flex items-center gap-1.5 cursor-pointer text-amber-500 border border-amber-500/30 hover:border-red-500/40 hover:text-red-400"
+              className={`btn-secondary text-xs ${btnHeight} flex items-center gap-1.5 cursor-pointer text-amber-500 border border-amber-500/30 hover:border-red-500/40 hover:text-red-400`}
               onClick={() => onCancelQueued?.(app.app_id)}
               title={t('updates.removeFromQueue')}
             >
@@ -298,7 +318,7 @@ export const AppRow: React.FC<AppItemProps> = ({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                className="btn-secondary text-xs h-7 px-3 rounded-md flex items-center gap-1 cursor-pointer"
+                className={`btn-secondary text-xs ${btnHeight} flex items-center gap-1 cursor-pointer`}
                 onClick={() => onLaunchNative(app.app_id)}
               >
                 <Play className="w-3 h-3 fill-current text-ui-muted" />
@@ -307,7 +327,7 @@ export const AppRow: React.FC<AppItemProps> = ({
               {hasUpdate && (
                 <button
                   type="button"
-                  className="btn-primary text-xs h-7 px-3 rounded-md flex items-center gap-1 cursor-pointer"
+                  className={`btn-primary text-xs ${btnHeight} flex items-center gap-1 cursor-pointer`}
                   onClick={() => onInstall(app, 'native')}
                 >
                   <RefreshCw className="w-3 h-3" />
@@ -319,7 +339,7 @@ export const AppRow: React.FC<AppItemProps> = ({
             <button
               type="button"
               disabled
-              className="btn-secondary text-xs h-7 px-3 rounded-md flex items-center gap-1 opacity-50 cursor-not-allowed text-ui-muted"
+              className={`btn-secondary text-xs ${btnHeight} flex items-center gap-1 opacity-50 cursor-not-allowed text-ui-muted`}
               title={t('apps.notAvailableYet')}
             >
               <span>{t('apps.comingSoon')}</span>
@@ -327,10 +347,10 @@ export const AppRow: React.FC<AppItemProps> = ({
           ) : (
             <button
               type="button"
-              className="btn-primary text-xs h-7 px-3.5 rounded-md flex items-center gap-1.5 cursor-pointer"
+              className={`btn-primary text-xs ${btnHeight} flex items-center gap-1.5 cursor-pointer`}
               onClick={() => onInstall(app, 'native')}
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-3.5 h-3.5" />
               <span>{t('common.install')}</span>
             </button>
           )}
@@ -340,6 +360,7 @@ export const AppRow: React.FC<AppItemProps> = ({
             notesOpen={notesOpen}
             onToggleNotes={() => setNotesOpen((v) => !v)}
             onUninstall={onUninstall}
+            isTablet={isTablet}
           />
         </div>
       </div>
@@ -363,26 +384,37 @@ export const AppCard: React.FC<AppItemProps> = ({
   progress,
   queuePosition,
   onCancelQueued,
+  isTablet: isTabletProp,
 }) => {
   const { t } = useTranslation();
+  const isTablet = isTabletProp ?? isAndroidPlatform();
   const [notesOpen, setNotesOpen] = useState(false);
   const busy = isActive(progress);
   const isInstalled = app.status !== 'NotInstalled';
   const hasUpdate = app.status === 'UpdateAvailable';
   const isQueued = Boolean(queuePosition && queuePosition > 0);
   const hasDownloadUrl = Boolean(app.native_download_url);
+  const cardBtnHeight = isTablet ? 'h-11 text-[13px] rounded-xl' : 'h-8 text-xs rounded-lg';
 
   return (
-    <div className="rounded-xl border border-ui-border bg-ui-surface hover:border-ui-border-strong p-4 flex flex-col justify-between transition-all duration-150 hover:-translate-y-0.5 shadow-sm">
+    <div className={`rounded-2xl border border-ui-border bg-ui-surface hover:border-ui-border-strong flex flex-col justify-between transition-all duration-150 shadow-sm ${isTablet ? 'p-4' : 'p-4 rounded-xl hover:-translate-y-0.5'}`}>
       <div>
         <div className="flex items-start gap-3">
-          <AppTile app={app} size={42} />
+          <AppTile app={app} size={isTablet ? 46 : 42} />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-semibold text-ui-text leading-tight truncate">
               {app.app_name}
             </div>
-            <div className="text-[11px] text-ui-muted mt-0.5 truncate">
-              {t(`appCategories.${app.app_id.toLowerCase()}`, { defaultValue: app.category })}
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+              <span className="text-[11px] text-ui-muted truncate">
+                {t(`appCategories.${app.app_id.toLowerCase()}`, { defaultValue: app.category })}
+              </span>
+              {isTablet && app.stylus_ready && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-ui-accent bg-ui-accentSubtle px-1.5 py-0.5 rounded-full border border-ui-accent/25">
+                  <PenTool className="w-2.5 h-2.5" />
+                  Tab Pen Plus
+                </span>
+              )}
             </div>
           </div>
           <AppMenu
@@ -390,6 +422,7 @@ export const AppCard: React.FC<AppItemProps> = ({
             notesOpen={notesOpen}
             onToggleNotes={() => setNotesOpen((v) => !v)}
             onUninstall={onUninstall}
+            isTablet={isTablet}
           />
         </div>
 
@@ -406,7 +439,7 @@ export const AppCard: React.FC<AppItemProps> = ({
         ) : isQueued ? (
           <button
             type="button"
-            className="btn-secondary w-full h-8 text-xs rounded-lg flex items-center justify-center gap-1.5 cursor-pointer text-amber-500 border border-amber-500/30 hover:border-red-500/40 hover:text-red-400"
+            className={`btn-secondary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 cursor-pointer text-amber-500 border border-amber-500/30 hover:border-red-500/40 hover:text-red-400`}
             onClick={() => onCancelQueued?.(app.app_id)}
             title={t('updates.removeFromQueue')}
           >
@@ -418,19 +451,19 @@ export const AppCard: React.FC<AppItemProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              className="btn-secondary w-full h-8 text-xs rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+              className={`btn-secondary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 cursor-pointer`}
               onClick={() => onLaunchNative(app.app_id)}
             >
-              <Play className="w-3 h-3 fill-current text-ui-muted" />
+              <Play className="w-3.5 h-3.5 fill-current text-ui-muted" />
               <span>{t('common.open')}</span>
             </button>
             {hasUpdate && (
               <button
                 type="button"
-                className="btn-primary w-full h-8 text-xs rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                className={`btn-primary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 cursor-pointer`}
                 onClick={() => onInstall(app, 'native')}
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className="w-3.5 h-3.5" />
                 <span>{t('common.update')}</span>
               </button>
             )}
@@ -439,7 +472,7 @@ export const AppCard: React.FC<AppItemProps> = ({
           <button
             type="button"
             disabled
-            className="btn-secondary w-full h-8 text-xs rounded-lg flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed text-ui-muted"
+            className={`btn-secondary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed text-ui-muted`}
             title={t('apps.notAvailableYet')}
           >
             <span>{t('apps.comingSoon')}</span>
@@ -447,10 +480,10 @@ export const AppCard: React.FC<AppItemProps> = ({
         ) : (
           <button
             type="button"
-            className="btn-primary w-full h-8 text-xs rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+            className={`btn-primary w-full ${cardBtnHeight} flex items-center justify-center gap-1.5 cursor-pointer`}
             onClick={() => onInstall(app, 'native')}
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-4 h-4" />
             <span>{t('common.install')}</span>
           </button>
         )}

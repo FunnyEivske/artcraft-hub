@@ -263,25 +263,40 @@ pub async fn install_or_update_app(
 
         if is_apk {
             executable_path = Some(target_file.to_string_lossy().to_string());
+            let pkg_name = find_catalog_entry(&app_id)
+                .and_then(|e| e.android.map(|a| a.package_name))
+                .unwrap_or_else(|| format!("com.openart.{}", app_id));
             append_diagnostic_log(
                 "INFO",
                 "install_android",
-                &format!("Lastet ned APK for {}", app_name),
+                &format!("Lastet ned og verifiserte APK for {}", app_name),
                 Some(&target_file.to_string_lossy()),
             );
             #[cfg(target_os = "android")]
             {
-                let _ = std::process::Command::new("am")
-                    .args([
-                        "start",
-                        "-a",
-                        "android.intent.action.VIEW",
-                        "-d",
-                        &format!("file://{}", target_file.to_string_lossy()),
-                        "-t",
-                        "application/vnd.android.package-archive",
-                    ])
-                    .spawn();
+                let _ = app.emit(
+                    "android-install-apk",
+                    serde_json::json!({
+                        "app_id": app_id,
+                        "app_name": app_name,
+                        "package_name": pkg_name,
+                        "path": target_file.to_string_lossy().to_string(),
+                    }),
+                );
+                emit_progress(
+                    &app,
+                    &app_id,
+                    100,
+                    100,
+                    100.0,
+                    "completed",
+                    &format!("APK verifisert — åpner Android-installatør for {}...", app_name),
+                );
+                return Ok(format!("INSTALL_APK:{}", target_file.to_string_lossy()));
+            }
+            #[cfg(not(target_os = "android"))]
+            {
+                let _ = pkg_name;
             }
         } else if is_zip {
             let zip_path = target_file.clone();

@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "updated_at": "2026-12-31T00:00:00Z",
+  "updated_at": "2027-01-01T00:38:03Z",
   "curated_by": "FunnyEivske",
   "release_policy": "human-gated-pinned-commits",
   "apps": [
@@ -25,35 +25,35 @@
       "app_id": "vectorcraft",
       "name": "VectorCraft Android",
       "package_name": "com.openart.vectorcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.27.0-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/vectorcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.27.0",
+      "upstream_commit": "afcec8a0331eda50a9f2fd5063b6bf8b846bb099",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: bezier/node-redigering på sideknapp, snap/modifier-knapper og håndflateavvisning.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "photocraft",
       "name": "PhotoCraft Android",
       "package_name": "com.openart.photocraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.25.0-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/photocraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.25.0",
+      "upstream_commit": "ce1b4ec6683c161b9686fd20ccd735539a729eaa",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: 4096 trykknivåer, helning, viskelær på sideknapp, maske-snarvei og stort minnebudsjett.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "anicraft",
@@ -70,7 +70,7 @@
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Native Android arm64-v8a-utgave for 2D-animasjon med pennestøtte. Venter på første manuelt godkjente upstream-commit.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "texturecraft",
@@ -87,7 +87,7 @@
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Native Android arm64-v8a-utgave for 3D-teksturmaling med trykkfølsom penn. Venter på første manuelt godkjente upstream-commit.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "materialcraft",
@@ -104,41 +104,41 @@
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
       "release_notes": "Native Android arm64-v8a-utgave for prosedyrelle PBR-materialer. Venter på første manuelt godkjente upstream-commit.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "filmcraft",
       "name": "FilmCraft Android",
       "package_name": "com.openart.filmcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.21.1-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/filmcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.21.1",
+      "upstream_commit": "b2853f13f27f3bafdaf96666f9c5f121bf98f7df",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: presis tidslinjeskrubbing, kutt på sideknapp, spill/pause og stort minnebudsjett for video.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "lightcraft",
       "name": "LightCraft Android",
       "package_name": "com.openart.lightcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.24.0-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/lightcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.24.0",
+      "upstream_commit": "3fce8cc399e982319f362c7d819221fd1b379562",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: før/etter-knapp på pennen, maskepensel med trykkfølsomhet og RAW-minnebudsjett.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "pdfcraft",
@@ -155,92 +155,92 @@
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Native Android arm64-v8a-utgave for PDF-merknader og signering med penn. Venter på første manuelt godkjente upstream-commit.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "effectcraft",
       "name": "EffectCraft Android",
       "package_name": "com.openart.effectcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.27.0-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/effectcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.27.0",
+      "upstream_commit": "f34b176a0ced3c852ecc5be9addffcfdbbdc1573",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: keyframe-knapp på pennen, maske/rotoskop-snarveier og stort minnebudsjett for effekter.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "designcraft",
       "name": "DesignCraft Android",
       "package_name": "com.openart.designcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.23.0-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/designcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.23.0",
+      "upstream_commit": "e5000ffe675b4e0fc1b992e2ae81367c9e4034f3",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: hjelpelinjer, snap-snarveier og skarp 3.5K-layoutskalering for trykksaker.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "figcraft",
       "name": "FigCraft Android",
       "package_name": "com.openart.figcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.21.0-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/figcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.21.0",
+      "upstream_commit": "8484515ecdaaeb1da86e4a452cad52b4d9bd5857",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: node- og fargevelger på pennen, guider/snap-snarveier og håndflateavvisning.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "soundcraft",
       "name": "SoundCraft Android",
       "package_name": "com.openart.soundcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.21.0-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/soundcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.21.0",
+      "upstream_commit": "8e700934fd37f74377b21d8625329ac517012e54",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: lav-latens Android-lyd, mikrofontilgang, opptak/loop/kutt-knapper og presis automasjon.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "cadcraft",
       "name": "CADCraft Android",
       "package_name": "com.openart.cadcraft",
-      "version_name": "0.1.0-alpha.1",
-      "version_code": 1,
+      "version_name": "0.22.1-android.1",
+      "version_code": 2,
       "upstream_repo": "storytold/cadcraft",
-      "upstream_ref": "main",
-      "upstream_commit": null,
+      "upstream_ref": "v0.22.1",
+      "upstream_commit": "298515c692d8e90ad93683275c3fbb76b3a4a687",
       "apk_url": null,
       "sha256": null,
       "stylus_ready": true,
       "lenovo_pen_plus": true,
       "wasm_fallback": false,
       "release_notes": "Prioritert nettbrett-utgave for Lenovo Idea Tab Pro Gen 2 (144 Hz) & Tab Pen Plus: lineær presisjonskurve, Snap/Ortho/Mål-knapper og teknisk tegning med penn.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "wordcraft",
@@ -257,7 +257,7 @@
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
       "release_notes": "Native Android arm64-v8a-utgave for tekstbehandling og notater. Venter på første manuelt godkjente upstream-commit.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "deckcraft",
@@ -274,7 +274,7 @@
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
       "release_notes": "Native Android arm64-v8a-utgave for presentasjoner og lysbilder. Venter på første manuelt godkjente upstream-commit.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     },
     {
       "app_id": "gridcraft",
@@ -291,7 +291,7 @@
       "lenovo_pen_plus": false,
       "wasm_fallback": false,
       "release_notes": "Native Android arm64-v8a-utgave for regneark og dataanalyse. Venter på første manuelt godkjente upstream-commit.",
-      "published_at": "2026-12-31T00:00:00Z"
+      "published_at": "2027-01-01T00:38:03Z"
     }
   ]
 }

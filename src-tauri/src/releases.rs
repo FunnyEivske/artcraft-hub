@@ -543,6 +543,17 @@ pub fn build_android_release_list(
     results
 }
 
+fn load_cached_or_embedded_android_catalog(cache_file: &Path) -> Vec<AndroidCatalogEntry> {
+    if let Ok(content) = fs::read_to_string(cache_file) {
+        if let Ok(parsed) = serde_json::from_str::<AndroidCatalogFile>(&content) {
+            if !parsed.apps.is_empty() {
+                return parsed.apps;
+            }
+        }
+    }
+    load_embedded_android_catalog()
+}
+
 #[tauri::command]
 pub async fn check_github_releases(
     force_refresh: Option<bool>,
@@ -556,23 +567,61 @@ pub async fn check_github_releases(
     // On Android, NEVER fetch unreviewed upstream storytold/* releases directly.
     // Only trust the maintainer-curated, pinned-commit Android catalog.
     if os == "android" {
+        let android_cache = hub_home.join("Cache").join("android_catalog.json");
         let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(6))
-            .user_agent("OpenArt-Hub/2.0")
+            .timeout(Duration::from_secs(12))
+            .user_agent("OpenArt-Hub/2.0.1")
             .build()
             .unwrap_or_default();
 
-        let android_entries = if let Ok(resp) = client.get(ANDROID_CATALOG_URL).send().await {
-            if resp.status().is_success() {
-                resp.json::<AndroidCatalogFile>()
-                    .await
-                    .map(|f| f.apps)
-                    .unwrap_or_else(|_| load_embedded_android_catalog())
-            } else {
-                load_embedded_android_catalog()
+        let android_entries = match client.get(ANDROID_CATALOG_URL).send().await {
+            Ok(resp) if resp.status().is_success() => match resp.text().await {
+                Ok(body) => match serde_json::from_str::<AndroidCatalogFile>(&body) {
+                    Ok(parsed) if !parsed.apps.is_empty() => {
+                        if let Some(parent) = android_cache.parent() {
+                            let _ = fs::create_dir_all(parent);
+                        }
+                        let _ = fs::write(&android_cache, &body);
+                        parsed.apps
+                    }
+                    Ok(_) | Err(_) => {
+                        crate::diagnostics::append_diagnostic_log(
+                            "WARN",
+                            "android_catalog",
+                            "Kunne ikke lese ekstern Android-katalog — bruker lokal kopi.",
+                            Some(ANDROID_CATALOG_URL),
+                        );
+                        load_cached_or_embedded_android_catalog(&android_cache)
+                    }
+                },
+                Err(e) => {
+                    crate::diagnostics::append_diagnostic_log(
+                        "WARN",
+                        "android_catalog",
+                        "Kunne ikke laste ned Android-katalogtekst — bruker lokal kopi.",
+                        Some(&e.to_string()),
+                    );
+                    load_cached_or_embedded_android_catalog(&android_cache)
+                }
+            },
+            Ok(resp) => {
+                crate::diagnostics::append_diagnostic_log(
+                    "WARN",
+                    "android_catalog",
+                    &format!("Ekstern Android-katalog svarte HTTP {}", resp.status()),
+                    Some(ANDROID_CATALOG_URL),
+                );
+                load_cached_or_embedded_android_catalog(&android_cache)
             }
-        } else {
-            load_embedded_android_catalog()
+            Err(e) => {
+                crate::diagnostics::append_diagnostic_log(
+                    "WARN",
+                    "android_catalog",
+                    "Ingen kontakt med ekstern Android-katalog — bruker lokal kopi.",
+                    Some(&e.to_string()),
+                );
+                load_cached_or_embedded_android_catalog(&android_cache)
+            }
         };
 
         let installed_map = get_installed_versions_map();

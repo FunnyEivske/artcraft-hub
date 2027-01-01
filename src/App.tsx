@@ -46,6 +46,14 @@ import { getStoredTheme, setTheme, ThemeMode } from './services/theme';
 import { CheckCircle2, AlertCircle, Copy, Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useInstallQueue } from './services/installQueue';
+import { listen } from '@tauri-apps/api/event';
+import {
+  getAndroidBridge,
+  isAndroidPlatform,
+  mergeAndroidInstallState,
+  syncAndroidSystemBars,
+} from './services/android';
+import { isTauri } from './services/tauri';
 
 const RECENT_APPS_KEY = 'openart_recent_launched_apps';
 const SNOOZE_PREFIX = 'openart_snoozed_update_';
@@ -215,21 +223,44 @@ export function App() {
     setIsRefreshing(true);
     if (manualTrigger) showToast('Søker etter oppdateringer...', 'info');
     try {
-      const [sys, rels, projs, pals, recents, hubUp] = await Promise.all([
+      const [sysRes, relsRes, projsRes, palsRes, recentsRes, hubUpRes] = await Promise.allSettled([
         getSystemInfo(),
         checkGithubReleases(manualTrigger),
         scanProjectsAndFiles(),
         loadPalettes(),
-        discoverAllRecentFiles().catch(() => [] as RecentProjectFile[]),
-        checkHubAppUpdate().catch(() => null),
+        discoverAllRecentFiles(),
+        checkHubAppUpdate(),
       ]);
-      setSystemInfo(sys);
-      setApps(rels);
-      setProjects(projs);
-      setPalettes(pals);
-      setRecentFiles(recents);
+
+      const sys = sysRes.status === 'fulfilled' ? sysRes.value : null;
+      const isTablet = isAndroidPlatform(sys?.os);
+      if (sys) {
+        setSystemInfo(sys);
+      } else if (sysRes.status === 'rejected') {
+        logClientDiagnostic('ERROR', 'load_sys', String(sysRes.reason));
+      }
+
+      if (relsRes.status === 'fulfilled') {
+        const merged = isTablet ? mergeAndroidInstallState(relsRes.value) : relsRes.value;
+        setApps(merged);
+      } else {
+        logClientDiagnostic('ERROR', 'load_releases', String(relsRes.reason));
+        showToast('Kunne ikke hente applisten — prøv igjen', 'error');
+      }
+
+      if (projsRes.status === 'fulfilled') setProjects(projsRes.value);
+      if (palsRes.status === 'fulfilled') setPalettes(palsRes.value);
+      if (recentsRes.status === 'fulfilled') setRecentFiles(recentsRes.value);
+
+      const hubUp = hubUpRes.status === 'fulfilled' ? hubUpRes.value : null;
       if (hubUp) setHubUpdate(hubUp);
 
+      const rels =
+        relsRes.status === 'fulfilled'
+          ? isTablet
+            ? mergeAndroidInstallState(relsRes.value)
+            : relsRes.value
+          : [];
       const candidate = checkForUpdatePrompts(rels, hubUp, manualTrigger);
       if (manualTrigger) {
         if (candidate || hubUp?.updateAvailable) {
@@ -240,16 +271,18 @@ export function App() {
       }
 
       try {
-        const scannerSet = await getScannerSettings();
-        const currentVer = sys.hub_version || HUB_FALLBACK_VERSION;
-        const alreadyOnboarded =
-          Boolean(scannerSet.onboardingCompleted) ||
-          localStorage.getItem('openart_suites_setup_v1_0_13') === 'true' ||
-          localStorage.getItem('artcraft_onboarding_completed') === 'true';
+        const currentVer = sys?.hub_version || HUB_FALLBACK_VERSION;
+        if (!isTablet) {
+          const scannerSet = await getScannerSettings();
+          const alreadyOnboarded =
+            Boolean(scannerSet.onboardingCompleted) ||
+            localStorage.getItem('openart_suites_setup_v1_0_13') === 'true' ||
+            localStorage.getItem('artcraft_onboarding_completed') === 'true';
 
-        if (!alreadyOnboarded) {
-          setOnboardingSettings(scannerSet);
-          setShowOnboardingModal(true);
+          if (!alreadyOnboarded) {
+            setOnboardingSettings(scannerSet);
+            setShowOnboardingModal(true);
+          }
         }
 
         const lastSeenVer = localStorage.getItem('artcraft_last_seen_version');
@@ -278,25 +311,32 @@ export function App() {
   };
 
   useEffect(() => {
+    syncAndroidSystemBars();
     loadData();
 
     const unsubDownload = onDownloadProgress((payload) => {
       setProgressMap((prev) => ({ ...prev, [payload.app_id]: payload }));
       if (payload.status === 'completed') {
-        showToast('Installasjonen er fullført', 'success');
-        if (payload.app_id === 'openart-hub') {
-          setHubUpdate((prev) => (prev ? { ...prev, updateAvailable: false } : null));
-          setNotifyingUpdateApp(null);
-          setShowChangelogModal(true);
+        if (isAndroidPlatform()) {
+          setApps((prev) => mergeAndroidInstallState(prev));
         } else {
-          checkGithubReleases(false).then((updated) => {
-            setApps(updated);
-            setNotifyingUpdateApp((curr) => (curr?.app_id === payload.app_id ? null : curr));
-          });
+          showToast('Installasjonen er fullført', 'success');
+          if (payload.app_id === 'openart-hub') {
+            setHubUpdate((prev) => (prev ? { ...prev, updateAvailable: false } : null));
+            setNotifyingUpdateApp(null);
+            setShowChangelogModal(true);
+          } else {
+            checkGithubReleases(false).then((updated) => {
+              setApps(updated);
+              setNotifyingUpdateApp((curr) => (curr?.app_id === payload.app_id ? null : curr));
+            });
+          }
         }
       } else if (payload.status === 'error') {
         showToast(payload.message || 'Installasjon ble avbrutt eller feilet', 'error');
-        checkGithubReleases(false).then(setApps);
+        checkGithubReleases(false).then((updated) =>
+          setApps(isAndroidPlatform() ? mergeAndroidInstallState(updated) : updated)
+        );
       }
     });
 
@@ -305,14 +345,66 @@ export function App() {
       discoverAllRecentFiles().then(setRecentFiles);
     });
 
+    let unsubAndroidApk: (() => void) | null = null;
+    if (isTauri()) {
+      listen<{ app_id: string; app_name?: string; package_name?: string; path: string }>(
+        'android-install-apk',
+        (event) => {
+          const bridge = getAndroidBridge();
+          const { app_name, path } = event.payload;
+          if (!bridge) return;
+          if (!bridge.canInstallPackages()) {
+            showToast(
+              'Tillat «Installer ukjente apper» for OpenArt Hub i innstillingene som åpnes nå, og trykk Installer igjen.',
+              'info'
+            );
+            bridge.openUnknownAppsSettings();
+            return;
+          }
+          const launched = bridge.installApk(path);
+          if (launched) {
+            showToast(`Åpnet installatør for ${app_name || 'appen'}. Bekreft i Android-vinduet.`, 'success');
+          } else {
+            showToast(`Kunne ikke starte Android-installatøren for ${app_name || 'appen'}.`, 'error');
+          }
+        }
+      ).then((fn) => {
+        unsubAndroidApk = fn;
+      });
+    }
+
+    const onResume = () => {
+      if (document.visibilityState === 'visible' && isAndroidPlatform()) {
+        setApps((prev) => mergeAndroidInstallState(prev));
+      }
+    };
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onResume);
+
     return () => {
       unsubDownload();
       unsubWatcher();
+      unsubAndroidApk?.();
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onResume);
     };
   }, [checkForUpdatePrompts]);
 
   const handleLaunchNative = async (appId: string) => {
     markAppLaunched(appId);
+    if (isAndroidPlatform(systemInfo?.os)) {
+      const bridge = getAndroidBridge();
+      const targetApp = apps.find((a) => a.app_id === appId);
+      const pkg = targetApp?.android_package_name;
+      if (bridge && pkg) {
+        if (bridge.openApp(pkg)) {
+          showToast(`Åpner ${targetApp?.app_name || appId}`, 'success');
+          return;
+        }
+        showToast(`Fant ikke ${targetApp?.app_name || appId} på enheten. Prøv å installere på nytt.`, 'error');
+        return;
+      }
+    }
     try {
       const res = await launchApp(appId);
       showToast(res, 'success');
@@ -482,7 +574,7 @@ export function App() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-ui-bg text-ui-text">
+    <div className="h-[100dvh] flex flex-col bg-ui-bg text-ui-text overflow-hidden">
       <Header
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
@@ -492,6 +584,7 @@ export function App() {
         updatesCount={totalUpdatesCount}
         onOpenUpdatePrompt={handleOpenPendingUpdatePrompt}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+        onOpenMobileGuide={() => setShowMobileGuide(true)}
         hubVersion={hubVersion}
         os={systemInfo?.os}
       />
@@ -510,7 +603,7 @@ export function App() {
           onOpenMobileGuide={() => setShowMobileGuide(true)}
         />
 
-        <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 md:px-8 py-6 pb-20 md:pb-8">
+        <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 md:px-8 py-5 sm:py-6 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:pb-8">
           {activeTab === 'home' && (
             <HomeView
               apps={apps}
@@ -528,6 +621,7 @@ export function App() {
                 setActiveTab('apps');
               }}
               onNavigateToSettings={() => setActiveTab('settings')}
+              os={systemInfo?.os}
             />
           )}
 
@@ -546,6 +640,7 @@ export function App() {
               progressMap={progressMap}
               getQueuePosition={getQueuePosition}
               onCancelQueued={cancelQueued}
+              os={systemInfo?.os}
             />
           )}
 
@@ -633,6 +728,10 @@ export function App() {
           systemInfo={systemInfo}
           onClose={() => setShowMobileGuide(false)}
           onShowToast={showToast}
+          onNavigateToApps={() => {
+            setSelectedCategory('Alle');
+            setActiveTab('apps');
+          }}
         />
       )}
 
@@ -667,7 +766,7 @@ export function App() {
 
       {toastMessage && (
         <div
-          className="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 min-h-10 py-1.5 pl-3 pr-2.5 rounded-lg shadow-menu text-[13px] text-white max-w-[92vw] border border-white/10"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 min-h-10 py-2 pl-3.5 pr-2.5 rounded-xl shadow-menu text-[13px] text-white max-w-[92vw] border border-white/10"
           style={{
             background:
               toastMessage.type === 'error'

@@ -2,6 +2,8 @@ import React from 'react';
 import { Search, RefreshCw, X, ArrowDownCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from './BrandLogo';
+import { MaterialDevicesIcon } from './MobileCompanionModal';
+import { isAndroidPlatform } from '../services/android';
 
 const GithubMark = () => (
   <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden>
@@ -18,6 +20,7 @@ interface HeaderProps {
   updatesCount?: number;
   onOpenUpdatePrompt?: () => void;
   onOpenCommandPalette?: () => void;
+  onOpenMobileGuide?: () => void;
   hubVersion?: string;
   os?: string;
 }
@@ -31,44 +34,68 @@ export const Header: React.FC<HeaderProps> = ({
   updatesCount = 0,
   onOpenUpdatePrompt,
   onOpenCommandPalette,
-  hubVersion = '2.0.0',
+  onOpenMobileGuide,
+  hubVersion = '2.0.1',
   os,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isNo = i18n.language === 'nb' || i18n.language?.startsWith('no');
   const isMac = os === 'macos';
-  const isMobile = os === 'android' || os === 'ios';
+  const isMobile = isAndroidPlatform(os) || os === 'ios';
   const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
 
   return (
-    <header className="h-12 flex-shrink-0 flex items-center gap-3 px-4 bg-ui-surface border-b border-ui-border">
+    <header
+      className={`flex-shrink-0 flex items-center gap-3 px-4 bg-ui-surface border-b border-ui-border pt-safe ${
+        isMobile ? 'min-h-[60px] py-2' : 'h-12'
+      }`}
+    >
       {/* Brand */}
-      <div className="flex items-center gap-2 min-w-fit md:min-w-[150px] flex-shrink-0">
-        <BrandLogo className="w-6 h-6" size={24} />
+      <div className="flex items-center gap-2.5 min-w-fit md:min-w-[160px] flex-shrink-0">
+        <BrandLogo className={isMobile ? 'w-7 h-7' : 'w-6 h-6'} size={isMobile ? 28 : 24} />
         <div className="flex items-baseline gap-1.5">
-          <span className="text-sm font-semibold tracking-tight text-ui-text">OpenArt</span>
-          <span className="hidden sm:inline text-[10px] font-mono text-ui-faint">v{hubVersion}</span>
+          <span className={`font-semibold tracking-tight text-ui-text ${isMobile ? 'text-[15px]' : 'text-sm'}`}>
+            OpenArt
+          </span>
+          <span className="hidden sm:inline text-[10.5px] font-mono text-ui-faint">v{hubVersion}</span>
         </div>
       </div>
 
-      {/* Unified Search Bar with OS-aware inline shortcut badge */}
+      {/* Unified Search Bar */}
       <div className="flex-1 flex justify-center min-w-0 px-1 sm:px-2">
-        <div className="relative w-full max-w-[440px]">
-          <Search className="w-3.5 h-3.5 text-ui-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative w-full max-w-[480px]">
+          <Search
+            className={`text-ui-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
+              isMobile ? 'w-4 h-4' : 'w-3.5 h-3.5 left-3'
+            }`}
+          />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t('home.searchPlaceholder')}
-            className="w-full h-8 bg-ui-bg border border-ui-border rounded-lg pl-9 pr-16 text-xs text-ui-text placeholder-ui-faint focus:outline-none focus:border-ui-accent transition-colors"
+            placeholder={
+              isMobile
+                ? isNo
+                  ? 'Søk i apper...'
+                  : 'Search apps...'
+                : t('home.searchPlaceholder')
+            }
+            className={`w-full bg-ui-bg border border-ui-border text-ui-text placeholder-ui-faint focus:outline-none focus:border-ui-accent transition-colors ${
+              isMobile
+                ? 'h-10 rounded-xl pl-10 pr-10 text-sm'
+                : 'h-8 rounded-lg pl-9 pr-16 text-xs'
+            }`}
           />
           {searchQuery ? (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ui-muted hover:text-ui-text cursor-pointer"
+              className={`absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center text-ui-muted hover:text-ui-text cursor-pointer ${
+                isMobile ? 'w-8 h-8' : 'p-1 right-2'
+              }`}
               title={t('common.close')}
             >
-              <X className="w-3.5 h-3.5" />
+              <X className={isMobile ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
             </button>
           ) : (
             onOpenCommandPalette &&
@@ -87,37 +114,53 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1 min-w-fit md:min-w-[120px] justify-end flex-shrink-0">
+      <div className="flex items-center gap-1.5 min-w-fit md:min-w-[120px] justify-end flex-shrink-0">
         {hasUpdatesAvailable ? (
           <button
             type="button"
             onClick={onOpenUpdatePrompt}
-            className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-ui-accentSubtle border border-ui-accent/40 text-ui-accent hover:opacity-90 transition-all text-[12px] font-medium cursor-pointer"
+            className={`flex items-center gap-1.5 rounded-xl bg-ui-accentSubtle border border-ui-accent/40 text-ui-accent hover:opacity-90 transition-all font-medium cursor-pointer ${
+              isMobile ? 'px-3 h-10 text-xs' : 'px-2.5 h-8 rounded-lg text-[12px]'
+            }`}
             title={`${t('updates.available')} (${updatesCount})`}
           >
-            <ArrowDownCircle className="w-3.5 h-3.5" />
-            <span className="text-[11.5px] font-medium tracking-tight">{updatesCount}</span>
+            <ArrowDownCircle className={isMobile ? 'w-4 h-4' : 'w-3.5 h-3.5'} />
+            <span className="font-semibold tracking-tight">{updatesCount}</span>
           </button>
         ) : (
           <button
             type="button"
             onClick={onRefreshReleases}
             disabled={isRefreshing}
-            className="icon-btn cursor-pointer"
+            className={`icon-btn cursor-pointer ${isMobile ? 'w-10 h-10 rounded-xl' : ''}`}
             title={t('updates.check')}
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-ui-accent' : ''}`} />
+            <RefreshCw className={`${isMobile ? 'w-[18px] h-[18px]' : 'w-4 h-4'} ${isRefreshing ? 'animate-spin text-ui-accent' : ''}`} />
           </button>
         )}
-        <a
-          href="https://github.com/FunnyEivske/artcraft-hub"
-          target="_blank"
-          rel="noreferrer"
-          className="hidden sm:inline-flex icon-btn"
-          title="GitHub"
-        >
-          <GithubMark />
-        </a>
+
+        {isMobile && onOpenMobileGuide && (
+          <button
+            type="button"
+            onClick={onOpenMobileGuide}
+            className="icon-btn w-10 h-10 rounded-xl cursor-pointer"
+            title={isNo ? 'Nettbrett & PC-synk' : 'Tablet & PC Sync'}
+          >
+            <MaterialDevicesIcon className="w-5 h-5" />
+          </button>
+        )}
+
+        {!isMobile && (
+          <a
+            href="https://github.com/FunnyEivske/artcraft-hub"
+            target="_blank"
+            rel="noreferrer"
+            className="hidden sm:inline-flex icon-btn"
+            title="GitHub"
+          >
+            <GithubMark />
+          </a>
+        )}
       </div>
     </header>
   );

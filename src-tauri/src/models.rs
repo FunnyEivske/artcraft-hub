@@ -236,10 +236,16 @@ pub struct RecentProjectFile {
 pub fn get_hub_home() -> PathBuf {
     #[cfg(target_os = "android")]
     {
+        if let Ok(files_dir) = std::env::var("OPENART_HUB_FILES_DIR") {
+            let trimmed = files_dir.trim();
+            if !trimmed.is_empty() {
+                return PathBuf::from(trimmed).join("ArtCraftHub");
+            }
+        }
         if let Some(data) = dirs::data_local_dir() {
             return data.join("ArtCraftHub");
         }
-        return PathBuf::from("/data/local/tmp/ArtCraftHub");
+        return PathBuf::from("/data/user/0/com.openart.hub/files/ArtCraftHub");
     }
     #[cfg(not(target_os = "android"))]
     {

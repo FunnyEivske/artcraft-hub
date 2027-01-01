@@ -27,7 +27,7 @@ export const InstallQueueDrawer: React.FC<InstallQueueDrawerProps> = ({
   const pct = activeProgress ? Math.round(activeProgress.percent) : 0;
 
   return (
-    <div className="fixed bottom-16 md:bottom-5 right-4 z-40 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl bg-ui-surface border border-ui-border-strong shadow-menu overflow-hidden">
+    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 right-4 z-40 w-[320px] max-w-[calc(100vw-2rem)] rounded-2xl bg-ui-surface border border-ui-border-strong shadow-menu overflow-hidden">
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}

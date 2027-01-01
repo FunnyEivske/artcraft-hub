@@ -376,17 +376,16 @@ pub async fn download_and_install_hub_update(
 
     #[cfg(target_os = "android")]
     {
-        let _ = std::process::Command::new("am")
-            .args([
-                "start",
-                "-a",
-                "android.intent.action.VIEW",
-                "-d",
-                &format!("file://{}", target_file.to_string_lossy()),
-                "-t",
-                "application/vnd.android.package-archive",
-            ])
-            .spawn();
+        let _ = app.emit(
+            "android-install-apk",
+            serde_json::json!({
+                "app_id": "openart-hub",
+                "app_name": "OpenArt Hub",
+                "package_name": "com.openart.hub",
+                "path": target_file.to_string_lossy().to_string(),
+            }),
+        );
+        return Ok(format!("INSTALL_APK:{}", target_file.to_string_lossy()));
     }
 
     Ok("Oppdateringsinstallatør startet.".to_string())

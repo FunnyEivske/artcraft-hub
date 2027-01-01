@@ -1,3 +1,5 @@
+import { syncAndroidSystemBars } from './android';
+
 export type ThemeMode = 'system' | 'light' | 'dark' | 'oled';
 export type AccentPreset = 'indigo' | 'blue' | 'emerald' | 'amber' | 'rose';
 
@@ -60,6 +62,7 @@ export function applyTheme(mode: ThemeMode): 'light' | 'dark' | 'oled' {
     } else {
       document.documentElement.classList.remove('dark');
     }
+    syncAndroidSystemBars(resolved);
   }
   return resolved;
 }

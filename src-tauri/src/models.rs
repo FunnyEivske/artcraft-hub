@@ -171,6 +171,8 @@ pub struct AppReleaseInfo {
     #[serde(default)]
     pub android_sha256: Option<String>,
     #[serde(default)]
+    pub android_version_code: Option<u64>,
+    #[serde(default)]
     pub upstream_commit: Option<String>,
     #[serde(default)]
     pub stylus_ready: bool,

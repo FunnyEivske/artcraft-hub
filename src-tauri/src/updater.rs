@@ -18,24 +18,52 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 const REPO_OWNER_NAME: &str = "FunnyEivske/artcraft-hub";
 
-fn parse_semver_parts(v: &str) -> (Vec<u32>, bool) {
+fn parse_semver_parts(v: &str) -> (Vec<u32>, bool, Option<u64>) {
     let trimmed = v.trim().trim_start_matches('v');
     let mut split = trimmed.splitn(2, '-');
     let core = split.next().unwrap_or("");
-    let is_prerelease = split.next().is_some();
+    let pre = split.next();
+    let is_prerelease = pre.is_some();
+    let pre_num = pre.and_then(|p| {
+        p.rsplit('.')
+            .next()
+            .and_then(|seg| seg.parse::<u64>().ok())
+            .or_else(|| {
+                let digits: String = p
+                    .chars()
+                    .rev()
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect::<String>()
+                    .chars()
+                    .rev()
+                    .collect();
+                if digits.is_empty() {
+                    None
+                } else {
+                    digits.parse::<u64>().ok()
+                }
+            })
+    });
     let parts: Vec<u32> = core
         .split('.')
         .filter_map(|p| p.parse::<u32>().ok())
         .collect();
-    (parts, is_prerelease)
+    (parts, is_prerelease, pre_num)
 }
 
 pub fn is_newer_semver(latest: &str, current: &str) -> bool {
-    let (l, l_pre) = parse_semver_parts(latest);
-    let (c, c_pre) = parse_semver_parts(current);
+    let (l, l_pre, l_pre_num) = parse_semver_parts(latest);
+    let (c, c_pre, c_pre_num) = parse_semver_parts(current);
     if !l.is_empty() && !c.is_empty() {
         if l != c {
             return l > c;
+        }
+        // Same numeric core: compare trailing numeric prerelease suffixes (e.g. android.3 > android.2)
+        if l_pre && c_pre {
+            return match (l_pre_num, c_pre_num) {
+                (Some(ln), Some(cn)) => ln > cn,
+                _ => false,
+            };
         }
         // Same numeric core: stable (false) is newer than prerelease (true)
         return !l_pre && c_pre;
@@ -53,7 +81,7 @@ pub async fn check_hub_app_update() -> Result<HubUpdateInfo, String> {
 
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(8))
-        .user_agent("OpenArt-Hub/2.0")
+        .user_agent(concat!("OpenArt-Hub/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default();
 
@@ -62,7 +90,12 @@ pub async fn check_hub_app_update() -> Result<HubUpdateInfo, String> {
         REPO_OWNER_NAME
     );
 
-    if let Ok(response) = client.get(&api_url).send().await {
+    if let Ok(response) = client
+        .get(&api_url)
+        .header("Cache-Control", "no-cache")
+        .send()
+        .await
+    {
         if response.status().is_success() {
             if let Ok(json_data) = response.json::<serde_json::Value>().await {
                 let tag_name = json_data
@@ -130,7 +163,7 @@ pub async fn check_hub_app_update() -> Result<HubUpdateInfo, String> {
     let no_redirect = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(6))
-        .user_agent("OpenArt-Hub/2.0")
+        .user_agent(concat!("OpenArt-Hub/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default();
 
@@ -211,7 +244,7 @@ pub async fn download_and_install_hub_update(
     let target_file = updates_dir.join(file_name.trim());
     let part_file = updates_dir.join(format!("{}.part", file_name.trim()));
     let client = reqwest::Client::builder()
-        .user_agent("OpenArt-Hub/2.0.4")
+        .user_agent(concat!("OpenArt-Hub/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default();
 

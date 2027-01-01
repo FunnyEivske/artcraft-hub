@@ -276,7 +276,9 @@ export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
               <button
                 type="button"
                 onClick={onInstallHub}
-                className="btn-primary text-xs h-8 px-4 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className={`btn-primary text-xs flex items-center gap-1.5 cursor-pointer shadow-sm ${
+                  isTablet ? 'h-10 px-4 rounded-xl' : 'h-8 px-4 rounded-lg'
+                }`}
               >
                 <ArrowDownCircle className="w-4 h-4" />
                 <span>{t('updates.updateHubNow')}</span>
@@ -353,7 +355,9 @@ export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
                         {onLaunchNative && (
                           <button
                             type="button"
-                            className="btn-secondary text-xs h-7 px-3 rounded-lg cursor-pointer"
+                            className={`btn-secondary text-xs cursor-pointer ${
+                              isTablet ? 'h-10 px-4 rounded-xl' : 'h-7 px-3 rounded-lg'
+                            }`}
                             onClick={() => onLaunchNative(app.app_id)}
                           >
                             {t('common.open')}
@@ -361,7 +365,9 @@ export const UpdateCenterView: React.FC<UpdateCenterViewProps> = ({
                         )}
                         <button
                           type="button"
-                          className="btn-primary text-xs h-7 px-3.5 rounded-lg flex items-center gap-1.5 cursor-pointer"
+                          className={`btn-primary text-xs flex items-center gap-1.5 cursor-pointer ${
+                            isTablet ? 'h-10 px-4 rounded-xl' : 'h-7 px-3.5 rounded-lg'
+                          }`}
                           onClick={() => onInstall(app, 'native')}
                         >
                           <RefreshCw className="w-3 h-3" />

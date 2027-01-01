@@ -15,16 +15,41 @@ XML_DIR="${APP_MAIN}/res/xml"
 FILE_PATHS_SRC="${ROOT_DIR}/src-tauri/android-extras/file_paths.xml"
 MAIN_ACTIVITY_SRC="${ROOT_DIR}/src-tauri/android-extras/MainActivity.kt"
 MAIN_ACTIVITY_DST="${APP_MAIN}/java/com/openart/hub/MainActivity.kt"
+MONO_ICON_SRC="${ROOT_DIR}/src-tauri/android-extras/ic_launcher_monochrome.png"
+DRAWABLE_XXXHDPI="${APP_MAIN}/res/drawable-xxxhdpi"
+ANYDPI_DIR="${APP_MAIN}/res/mipmap-anydpi-v26"
 
 if [[ ! -f "${MANIFEST}" ]]; then
   echo "ERROR: AndroidManifest.xml not found at ${MANIFEST}. Run 'npx tauri android init --ci' first." >&2
   exit 1
 fi
 
-mkdir -p "${XML_DIR}" "$(dirname "${MAIN_ACTIVITY_DST}")"
+mkdir -p "${XML_DIR}" "$(dirname "${MAIN_ACTIVITY_DST}")" "${DRAWABLE_XXXHDPI}"
 cp "${FILE_PATHS_SRC}" "${XML_DIR}/file_paths.xml"
 cp "${MAIN_ACTIVITY_SRC}" "${MAIN_ACTIVITY_DST}"
 echo "Installed custom MainActivity.kt -> ${MAIN_ACTIVITY_DST}"
+
+# Install Android 13+ Material You 2-tone <monochrome> themed launcher icon
+if [[ -f "${MONO_ICON_SRC}" ]]; then
+  cp "${MONO_ICON_SRC}" "${DRAWABLE_XXXHDPI}/ic_launcher_monochrome.png"
+  python3 - "${ANYDPI_DIR}" <<'PY'
+import sys
+from pathlib import Path
+
+anydpi = Path(sys.argv[1])
+if anydpi.is_dir():
+    mono_line = '    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />'
+    for name in ["ic_launcher.xml", "ic_launcher_round.xml"]:
+        xml_path = anydpi / name
+        if not xml_path.is_file():
+            continue
+        text = xml_path.read_text(encoding="utf-8")
+        if "<monochrome" not in text and "</adaptive-icon>" in text:
+            text = text.replace("</adaptive-icon>", f"{mono_line}\n</adaptive-icon>", 1)
+            xml_path.write_text(text, encoding="utf-8")
+            print(f"Injected <monochrome> themed icon into {xml_path}")
+PY
+fi
 
 python3 - "${MANIFEST}" <<'PY'
 import sys

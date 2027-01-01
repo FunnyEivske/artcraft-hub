@@ -20,8 +20,12 @@ pub fn find_catalog_entry(app_id: &str) -> Option<CatalogEntry> {
         .find(|entry| entry.id == app_id)
 }
 
+pub fn load_embedded_android_catalog_file() -> Option<AndroidCatalogFile> {
+    serde_json::from_str::<AndroidCatalogFile>(ANDROID_CATALOG_JSON).ok()
+}
+
 pub fn load_embedded_android_catalog() -> Vec<AndroidCatalogEntry> {
-    serde_json::from_str::<AndroidCatalogFile>(ANDROID_CATALOG_JSON)
+    load_embedded_android_catalog_file()
         .map(|f| f.apps)
         .unwrap_or_default()
 }

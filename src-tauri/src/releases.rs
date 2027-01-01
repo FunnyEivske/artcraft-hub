@@ -5,7 +5,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use futures_util::future::join_all;
 use serde::{Deserialize, Serialize};
 
-use crate::catalog::{load_catalog_entries, load_embedded_android_catalog};
+use crate::catalog::{
+    load_catalog_entries, load_embedded_android_catalog, load_embedded_android_catalog_file,
+};
 use crate::detection::{
     detect_android_package_installed, detect_local_app_binary, get_installed_versions_map,
     save_installed_versions_map,
@@ -17,6 +19,8 @@ use crate::models::{
 const CACHE_TTL_SECS: u64 = 15 * 60;
 const ANDROID_CATALOG_URL: &str =
     "https://raw.githubusercontent.com/FunnyEivske/openart-android-apps/main/android-catalog.json";
+const ANDROID_CATALOG_API_URL: &str =
+    "https://api.github.com/repos/FunnyEivske/openart-android-apps/contents/android-catalog.json";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct CachedReleaseMeta {
@@ -534,6 +538,7 @@ pub fn build_android_release_list(
             android_apk_url: item.apk_url.clone(),
             android_package_name: Some(item.package_name.clone()),
             android_sha256: item.sha256.clone(),
+            android_version_code: Some(item.version_code),
             upstream_commit: item.upstream_commit.clone(),
             stylus_ready: item.stylus_ready,
             suites: cat.map(|c| c.suites.clone()).unwrap_or_default(),
@@ -544,14 +549,73 @@ pub fn build_android_release_list(
 }
 
 fn load_cached_or_embedded_android_catalog(cache_file: &Path) -> Vec<AndroidCatalogEntry> {
-    if let Ok(content) = fs::read_to_string(cache_file) {
-        if let Ok(parsed) = serde_json::from_str::<AndroidCatalogFile>(&content) {
-            if !parsed.apps.is_empty() {
-                return parsed.apps;
+    let cached = fs::read_to_string(cache_file)
+        .ok()
+        .and_then(|c| serde_json::from_str::<AndroidCatalogFile>(&c).ok())
+        .filter(|f| !f.apps.is_empty());
+    let embedded = load_embedded_android_catalog_file().filter(|f| !f.apps.is_empty());
+
+    match (cached, embedded) {
+        (Some(c), Some(e)) => {
+            // Prefer embedded on tie so upgrading the Hub APK always wins over a stale disk cache.
+            if c.updated_at > e.updated_at {
+                c.apps
+            } else {
+                e.apps
             }
         }
+        (Some(c), None) => c.apps,
+        (None, Some(e)) => e.apps,
+        (None, None) => Vec::new(),
     }
-    load_embedded_android_catalog()
+}
+
+async fn fetch_remote_android_catalog(
+    client: &reqwest::Client,
+) -> Result<(AndroidCatalogFile, String), String> {
+    let busted_url = format!("{}?t={}", ANDROID_CATALOG_URL, now_secs());
+    let mut last_err = String::new();
+
+    match client
+        .get(&busted_url)
+        .header("Cache-Control", "no-cache")
+        .header("Pragma", "no-cache")
+        .send()
+        .await
+    {
+        Ok(resp) if resp.status().is_success() => match resp.text().await {
+            Ok(body) => match serde_json::from_str::<AndroidCatalogFile>(&body) {
+                Ok(parsed) if !parsed.apps.is_empty() => return Ok((parsed, body)),
+                Ok(_) => last_err = "Ekstern Android-katalog var tom.".to_string(),
+                Err(e) => last_err = format!("Ugyldig JSON fra raw-katalog: {}", e),
+            },
+            Err(e) => last_err = format!("Kunne ikke lese katalogtekst: {}", e),
+        },
+        Ok(resp) => last_err = format!("Ekstern raw-katalog svarte HTTP {}", resp.status()),
+        Err(e) => last_err = format!("Raw-katalog feilet: {}", e),
+    }
+
+    match client
+        .get(ANDROID_CATALOG_API_URL)
+        .header("Accept", "application/vnd.github.raw+json")
+        .header("Cache-Control", "no-cache")
+        .header("Pragma", "no-cache")
+        .send()
+        .await
+    {
+        Ok(resp) if resp.status().is_success() => match resp.text().await {
+            Ok(body) => match serde_json::from_str::<AndroidCatalogFile>(&body) {
+                Ok(parsed) if !parsed.apps.is_empty() => return Ok((parsed, body)),
+                Ok(_) => last_err = "GitHub API-katalog var tom.".to_string(),
+                Err(e) => last_err = format!("Ugyldig JSON fra GitHub API-katalog: {}", e),
+            },
+            Err(e) => last_err = format!("Kunne ikke lese GitHub API-katalogtekst: {}", e),
+        },
+        Ok(resp) => last_err = format!("GitHub API-katalog svarte HTTP {}", resp.status()),
+        Err(e) => last_err = format!("{} | API-katalog feilet: {}", last_err, e),
+    }
+
+    Err(last_err)
 }
 
 #[tauri::command]
@@ -569,56 +633,33 @@ pub async fn check_github_releases(
     if os == "android" {
         let android_cache = hub_home.join("Cache").join("android_catalog.json");
         let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(12))
-            .user_agent("OpenArt-Hub/2.0.1")
+            .connect_timeout(Duration::from_secs(8))
+            .timeout(Duration::from_secs(15))
+            .user_agent(concat!("OpenArt-Hub/", env!("CARGO_PKG_VERSION")))
             .build()
             .unwrap_or_default();
 
-        let android_entries = match client.get(ANDROID_CATALOG_URL).send().await {
-            Ok(resp) if resp.status().is_success() => match resp.text().await {
-                Ok(body) => match serde_json::from_str::<AndroidCatalogFile>(&body) {
-                    Ok(parsed) if !parsed.apps.is_empty() => {
-                        if let Some(parent) = android_cache.parent() {
-                            let _ = fs::create_dir_all(parent);
-                        }
-                        let _ = fs::write(&android_cache, &body);
-                        parsed.apps
+        let android_entries = match fetch_remote_android_catalog(&client).await {
+            Ok((parsed, body)) => {
+                let embedded_newer = load_embedded_android_catalog_file()
+                    .filter(|e| !e.apps.is_empty())
+                    .filter(|e| e.updated_at > parsed.updated_at);
+                if let Some(embedded) = embedded_newer {
+                    embedded.apps
+                } else {
+                    if let Some(parent) = android_cache.parent() {
+                        let _ = fs::create_dir_all(parent);
                     }
-                    Ok(_) | Err(_) => {
-                        crate::diagnostics::append_diagnostic_log(
-                            "WARN",
-                            "android_catalog",
-                            "Kunne ikke lese ekstern Android-katalog — bruker lokal kopi.",
-                            Some(ANDROID_CATALOG_URL),
-                        );
-                        load_cached_or_embedded_android_catalog(&android_cache)
-                    }
-                },
-                Err(e) => {
-                    crate::diagnostics::append_diagnostic_log(
-                        "WARN",
-                        "android_catalog",
-                        "Kunne ikke laste ned Android-katalogtekst — bruker lokal kopi.",
-                        Some(&e.to_string()),
-                    );
-                    load_cached_or_embedded_android_catalog(&android_cache)
+                    let _ = fs::write(&android_cache, &body);
+                    parsed.apps
                 }
-            },
-            Ok(resp) => {
-                crate::diagnostics::append_diagnostic_log(
-                    "WARN",
-                    "android_catalog",
-                    &format!("Ekstern Android-katalog svarte HTTP {}", resp.status()),
-                    Some(ANDROID_CATALOG_URL),
-                );
-                load_cached_or_embedded_android_catalog(&android_cache)
             }
             Err(e) => {
                 crate::diagnostics::append_diagnostic_log(
                     "WARN",
                     "android_catalog",
                     "Ingen kontakt med ekstern Android-katalog — bruker lokal kopi.",
-                    Some(&e.to_string()),
+                    Some(&e),
                 );
                 load_cached_or_embedded_android_catalog(&android_cache)
             }
@@ -722,6 +763,7 @@ pub async fn check_github_releases(
         let has_web_app = entry.supports_web_wasm && (meta.web_download_url.is_some() || is_web_installed);
 
         let android_sha256 = android_entry.and_then(|a| a.sha256.clone());
+        let android_version_code = android_entry.map(|a| a.version_code);
         let upstream_commit = android_entry.and_then(|a| a.upstream_commit.clone());
 
         results.push(AppReleaseInfo {
@@ -748,6 +790,7 @@ pub async fn check_github_releases(
             android_apk_url,
             android_package_name,
             android_sha256,
+            android_version_code,
             upstream_commit,
             stylus_ready,
             suites: entry.suites,
@@ -792,12 +835,20 @@ async fn fetch_all_and_cache(
 #[tauri::command]
 pub async fn get_android_catalog() -> Result<Vec<AndroidCatalogEntry>, String> {
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(6))
-        .user_agent("OpenArt-Hub/2.0")
+        .connect_timeout(Duration::from_secs(6))
+        .timeout(Duration::from_secs(10))
+        .user_agent(concat!("OpenArt-Hub/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default();
 
-    let mut entries = if let Ok(resp) = client.get(ANDROID_CATALOG_URL).send().await {
+    let busted_url = format!("{}?t={}", ANDROID_CATALOG_URL, now_secs());
+    let mut entries = if let Ok(resp) = client
+        .get(&busted_url)
+        .header("Cache-Control", "no-cache")
+        .header("Pragma", "no-cache")
+        .send()
+        .await
+    {
         if resp.status().is_success() {
             resp.json::<AndroidCatalogFile>()
                 .await

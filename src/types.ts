@@ -33,6 +33,7 @@ export interface AppReleaseInfo {
   android_apk_url?: string;
   android_package_name?: string;
   android_sha256?: string;
+  android_version_code?: number;
   upstream_commit?: string;
   stylus_ready?: boolean;
   suites?: string[];

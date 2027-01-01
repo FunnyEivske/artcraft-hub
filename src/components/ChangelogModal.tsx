@@ -17,7 +17,7 @@ interface ChangelogModalProps {
 }
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({
-  version = '2.0.4',
+  version = '2.0.5',
   onClose,
   onOpenOnboarding,
 }) => {
@@ -66,13 +66,13 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({
             <span className="font-semibold text-ui-text flex items-center gap-2 text-sm">
               <Sparkles className="w-4 h-4 text-ui-accent" />
               {isNorwegian
-                ? 'Velkommen til OpenArt Hub V2.0'
-                : 'Welcome to OpenArt Hub V2.0'}
+                ? 'Nyheter i OpenArt Hub v2.0.5'
+                : 'What’s new in OpenArt Hub v2.0.5'}
             </span>
             <p className="text-xs text-ui-muted leading-relaxed">
               {isNorwegian
-                ? 'Oppgradert fra bunnen av med lynrask parallell oppdateringssjekk (med cache), komplett lys/mørk/OLED-støtte, hurtigsøk (Ctrl+K), ekte Linux AppImage/.desktop-installasjon og nytt oppsett for mobil & nettbrett.'
-                : 'Rebuilt from the ground up with fast parallel update checks (with caching), complete Light/Dark/OLED theming, quick search (Ctrl+K), real Linux AppImage/.desktop installation, and phone & tablet setup.'}
+                ? 'Material You 2-tone temaikoner for OpenArt Hub og alle 16 studioapper, 2-finger angre / 3-finger gjør om nettbrettgester i hele suiten, raskere og mer pålitelig Android-katalog med versionCode-oppdateringssjekk, og Oppdater-knapp rett på Hjem-skjermen.'
+                : 'Material You 2-tone themed icons for OpenArt Hub and all 16 studio apps, 2-finger undo / 3-finger redo tablet gestures across the entire suite, faster and more reliable Android catalog refresh with versionCode update checks, and an Update button right on Home.'}
             </p>
           </div>
 

@@ -56,6 +56,8 @@ import {
   mergeAndroidInstallState,
   notifyUserOfUpdatesIfOptedIn,
   openInPlayStore,
+  overlayFreshAndroidCatalog,
+  overlayFreshHubUpdate,
   setUpdateNotificationsOptIn,
   syncAndroidSystemBars,
 } from './services/android';
@@ -316,9 +318,11 @@ export function App() {
         logClientDiagnostic('ERROR', 'load_sys', String(sysRes.reason));
       }
 
+      let mergedRels: AppReleaseInfo[] = [];
       if (relsRes.status === 'fulfilled') {
-        const merged = isTablet ? mergeAndroidInstallState(relsRes.value) : relsRes.value;
-        setApps(merged);
+        const baseRels = isTablet ? await overlayFreshAndroidCatalog(relsRes.value) : relsRes.value;
+        mergedRels = isTablet ? mergeAndroidInstallState(baseRels) : baseRels;
+        setApps(mergedRels);
       } else {
         logClientDiagnostic('ERROR', 'load_releases', String(relsRes.reason));
         showToast('Kunne ikke hente applisten — prøv igjen', 'error');
@@ -329,17 +333,14 @@ export function App() {
       if (recentsRes.status === 'fulfilled') setRecentFiles(recentsRes.value);
 
       const hubUp = hubUpRes.status === 'fulfilled' ? hubUpRes.value : null;
-      if (hubUp) setHubUpdate(hubUp);
+      const resolvedHubUp = isTablet
+        ? await overlayFreshHubUpdate(hubUp, sys?.hub_version || HUB_FALLBACK_VERSION)
+        : hubUp;
+      if (resolvedHubUp) setHubUpdate(resolvedHubUp);
 
-      const rels =
-        relsRes.status === 'fulfilled'
-          ? isTablet
-            ? mergeAndroidInstallState(relsRes.value)
-            : relsRes.value
-          : [];
-      const candidate = checkForUpdatePrompts(rels, hubUp, manualTrigger, isTablet);
+      const candidate = checkForUpdatePrompts(mergedRels, resolvedHubUp, manualTrigger, isTablet);
       if (manualTrigger) {
-        if (candidate || hubUp?.updateAvailable) {
+        if (candidate || resolvedHubUp?.updateAvailable) {
           showToast('Ny oppdatering tilgjengelig!', 'success');
         } else {
           showToast('Alt er oppdatert!', 'info');
@@ -543,7 +544,12 @@ export function App() {
     onPerformInstall: executeSingleInstall,
     onRefreshCatalog: async () => {
       const updated = await checkGithubReleases(false);
-      setApps(updated);
+      if (isAndroidPlatform(systemInfo?.os)) {
+        const fresh = await overlayFreshAndroidCatalog(updated);
+        setApps(mergeAndroidInstallState(fresh));
+      } else {
+        setApps(updated);
+      }
     },
     onShowToast: showToast,
   });

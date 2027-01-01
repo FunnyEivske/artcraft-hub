@@ -153,7 +153,7 @@ pub async fn install_or_update_app(
     );
 
     let client = reqwest::Client::builder()
-        .user_agent("OpenArt-Hub/2.0.4")
+        .user_agent(concat!("OpenArt-Hub/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default();
 

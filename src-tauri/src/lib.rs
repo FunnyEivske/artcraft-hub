@@ -235,6 +235,7 @@ mod tests {
             vc.android_sha256.as_deref(),
             Some("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824")
         );
+        assert_eq!(vc.android_version_code, Some(2));
         assert_eq!(
             vc.upstream_commit.as_deref(),
             Some("0123456789abcdef0123456789abcdef01234567")
@@ -250,6 +251,10 @@ mod tests {
         assert!(updater::is_newer_semver("2.0.0", "1.0.14"));
         assert!(updater::is_newer_semver("v2.0.0", "1.0.14"));
         assert!(updater::is_newer_semver("2.0.0", "2.0.0-beta.1"));
+        assert!(updater::is_newer_semver("0.27.0-android.3", "0.27.0-android.2"));
+        assert!(!updater::is_newer_semver("0.27.0-android.2", "0.27.0-android.3"));
+        assert!(!updater::is_newer_semver("0.27.0-android.3", "0.27.0-android.3"));
+        assert!(!updater::is_newer_semver("5.3.1", "5.3.1"));
         assert!(!updater::is_newer_semver("1.0.14", "2.0.0"));
         assert!(!updater::is_newer_semver("2.0.0", "2.0.0"));
     }

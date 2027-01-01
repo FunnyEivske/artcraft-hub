@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Download, FolderOpen, LayoutGrid, PenTool, Play } from 'lucide-react';
+import { ArrowRight, Download, FolderOpen, LayoutGrid, PenTool, Play, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AppReleaseInfo, RecentProjectFile, SmartProject } from '../types';
 import { AppTile } from './AppTile';
@@ -123,36 +123,58 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 : 'grid-cols-[repeat(auto-fill,minmax(210px,1fr))]'
             }`}
           >
-            {quickLaunchApps.map((app) => (
-              <div
-                key={app.app_id}
-                className={`group border border-ui-border bg-ui-surface hover:border-ui-border-strong flex items-center justify-between gap-2.5 shadow-sm transition-all duration-150 ${
-                  isTablet ? 'rounded-2xl px-3.5 py-3' : 'rounded-lg px-3 py-2'
-                }`}
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <AppTile app={app} size={isTablet ? 38 : 28} />
-                  <div className="min-w-0">
-                    <h3 className={`${isTablet ? 'text-[13.5px]' : 'text-xs'} font-semibold text-ui-text truncate group-hover:text-ui-accent transition-colors`}>
-                      {app.app_name}
-                    </h3>
-                    <p className="text-[11px] text-ui-muted truncate">
-                      {t(`appCategories.${app.app_id.toLowerCase()}`, { defaultValue: app.category })}
-                    </p>
+            {quickLaunchApps.map((app) => {
+              const hasUpdate = app.status === 'UpdateAvailable';
+              return (
+                <div
+                  key={app.app_id}
+                  className={`group border bg-ui-surface hover:border-ui-border-strong flex items-center justify-between gap-2.5 shadow-sm transition-all duration-150 ${
+                    hasUpdate ? 'border-ui-accent/40' : 'border-ui-border'
+                  } ${isTablet ? 'rounded-2xl px-3.5 py-3' : 'rounded-lg px-3 py-2'}`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <AppTile app={app} size={isTablet ? 38 : 28} />
+                    <div className="min-w-0">
+                      <h3 className={`${isTablet ? 'text-[13.5px]' : 'text-xs'} font-semibold text-ui-text truncate group-hover:text-ui-accent transition-colors`}>
+                        {app.app_name}
+                      </h3>
+                      <p className={`text-[11px] truncate ${hasUpdate ? 'text-ui-accent font-medium' : 'text-ui-muted'}`}>
+                        {hasUpdate
+                          ? isNo
+                            ? 'Oppdatering klar'
+                            : 'Update ready'
+                          : t(`appCategories.${app.app_id.toLowerCase()}`, { defaultValue: app.category })}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {hasUpdate && onInstall && (
+                      <button
+                        type="button"
+                        onClick={() => onInstall(app, 'native')}
+                        className={`btn-primary flex items-center gap-1 cursor-pointer ${
+                          isTablet ? 'h-10 px-3 text-xs rounded-xl' : 'h-7 px-2.5 text-xs rounded-md'
+                        }`}
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>{t('common.update')}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onLaunchNative(app.app_id)}
+                      className={`btn-secondary flex items-center gap-1 cursor-pointer ${
+                        isTablet ? 'h-10 px-3.5 text-xs rounded-xl' : 'h-7 px-2.5 text-xs rounded-md'
+                      }`}
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current text-ui-muted" />
+                      <span>{t('common.open')}</span>
+                    </button>
                   </div>
                 </div>
-
-                <button
-                  onClick={() => onLaunchNative(app.app_id)}
-                  className={`btn-secondary flex-shrink-0 flex items-center gap-1 cursor-pointer ${
-                    isTablet ? 'h-10 px-3.5 text-xs rounded-xl' : 'h-7 px-2.5 text-xs rounded-md'
-                  }`}
-                >
-                  <Play className="w-3.5 h-3.5 fill-current text-ui-muted" />
-                  <span>{t('common.open')}</span>
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         ) : !isTablet ? (
           <div className="rounded-xl border border-dashed border-ui-border bg-ui-surface/50 p-7 text-center">

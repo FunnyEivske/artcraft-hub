@@ -1,4 +1,4 @@
-import { AppReleaseInfo, HubUpdateInfo } from '../types';
+import { AndroidCatalogEntry, AppReleaseInfo, HubUpdateInfo } from '../types';
 
 export interface OpenArtAndroidDeviceInfo {
   manufacturer?: string;
@@ -20,6 +20,7 @@ export interface OpenArtAndroidBridge {
   installApk: (apkPath: string) => boolean;
   isPackageInstalled: (pkg: string) => boolean;
   getInstalledVersion: (pkg: string) => string;
+  getInstalledVersionCode?: (pkg: string) => number;
   openApp: (pkg: string) => boolean;
   openExternalUrl: (url: string) => boolean;
   canPostNotifications?: () => boolean;
@@ -106,8 +107,180 @@ export const isAppFromPlayStore = (pkg?: string): boolean => {
   }
 };
 
+const ANDROID_CATALOG_RAW_URL =
+  'https://raw.githubusercontent.com/FunnyEivske/openart-android-apps/main/android-catalog.json';
+const ANDROID_CATALOG_API_URL =
+  'https://api.github.com/repos/FunnyEivske/openart-android-apps/contents/android-catalog.json';
+const HUB_LATEST_RELEASE_API_URL =
+  'https://api.github.com/repos/FunnyEivske/artcraft-hub/releases/latest';
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Merges live Android PackageManager install status & versionName into the catalog list
+ * Fetches the live curated Android catalog directly via WebView networking (Chromium TLS stack)
+ * and overlays any newer version_code / version_name entries onto the Rust-returned catalog.
+ * Never throws; returns `apps` unchanged if offline.
+ */
+export const overlayFreshAndroidCatalog = async (
+  apps: AppReleaseInfo[]
+): Promise<AppReleaseInfo[]> => {
+  let remoteApps: AndroidCatalogEntry[] | null = null;
+
+  try {
+    const resp = await fetchWithTimeout(
+      `${ANDROID_CATALOG_RAW_URL}?t=${Date.now()}`,
+      { cache: 'no-store' },
+      10_000
+    );
+    if (resp.ok) {
+      const json = (await resp.json()) as { apps?: AndroidCatalogEntry[] };
+      if (Array.isArray(json?.apps) && json.apps.length > 0) {
+        remoteApps = json.apps;
+      }
+    }
+  } catch {
+    // Fall through to GitHub Contents API
+  }
+
+  if (!remoteApps) {
+    try {
+      const resp = await fetchWithTimeout(
+        ANDROID_CATALOG_API_URL,
+        {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github.raw+json' },
+        },
+        10_000
+      );
+      if (resp.ok) {
+        const json = (await resp.json()) as { apps?: AndroidCatalogEntry[] };
+        if (Array.isArray(json?.apps) && json.apps.length > 0) {
+          remoteApps = json.apps;
+        }
+      }
+    } catch {
+      return apps;
+    }
+  }
+
+  if (!remoteApps) return apps;
+
+  const byId = new Map<string, AndroidCatalogEntry>();
+  for (const entry of remoteApps) {
+    if (entry?.app_id) byId.set(entry.app_id, entry);
+  }
+
+  return apps.map((app) => {
+    const live = byId.get(app.app_id);
+    if (!live) return app;
+
+    const currentCode = app.android_version_code ?? 0;
+    const liveCode = live.version_code ?? 0;
+    const cleanCurrent = (app.latest_version || '').replace(/^v/i, '').trim().split(/\s+/)[0] || '';
+    const cleanLive = (live.version_name || '').replace(/^v/i, '').trim().split(/\s+/)[0] || '';
+
+    const shouldOverlay =
+      liveCode > currentCode ||
+      (liveCode === currentCode &&
+        cleanLive.length > 0 &&
+        cleanLive !== cleanCurrent &&
+        isNewerVersion(cleanLive, cleanCurrent));
+
+    if (!shouldOverlay) return app;
+
+    const apkUrl = live.apk_url ?? app.android_apk_url;
+    const assetName = apkUrl ? apkUrl.split('?')[0].split('/').pop() || app.native_asset_name : app.native_asset_name;
+
+    return {
+      ...app,
+      latest_version: live.version_name,
+      android_version_code: live.version_code,
+      release_name: `${live.name} ${live.version_name}`,
+      release_notes: live.release_notes || app.release_notes,
+      published_at: live.published_at || app.published_at,
+      native_download_url: apkUrl ?? app.native_download_url,
+      native_asset_name: assetName,
+      android_apk_url: apkUrl,
+      android_sha256: live.sha256 ?? undefined,
+      upstream_commit: live.upstream_commit ?? undefined,
+      stylus_ready: live.stylus_ready ?? app.stylus_ready,
+    };
+  });
+};
+
+/**
+ * WebView fallback check for OpenArt Hub self-updates on Android when Rust reqwest cannot reach GitHub.
+ */
+export const overlayFreshHubUpdate = async (
+  hubUpdate: HubUpdateInfo | null,
+  currentVersion: string
+): Promise<HubUpdateInfo | null> => {
+  if (hubUpdate?.updateAvailable) return hubUpdate;
+
+  try {
+    const resp = await fetchWithTimeout(
+      HUB_LATEST_RELEASE_API_URL,
+      {
+        cache: 'no-store',
+        headers: { Accept: 'application/vnd.github+json' },
+      },
+      8_000
+    );
+    if (!resp.ok) return hubUpdate;
+
+    const data = (await resp.json()) as {
+      tag_name?: string;
+      name?: string;
+      body?: string;
+      published_at?: string;
+      assets?: Array<{ name?: string; browser_download_url?: string }>;
+    };
+
+    const rawTag = (data.tag_name || '').trim();
+    const cleanTag = rawTag.replace(/^v/i, '');
+    const cleanCurrent = (currentVersion || '').replace(/^v/i, '').trim();
+    if (!cleanTag || !isNewerVersion(cleanTag, cleanCurrent)) {
+      return hubUpdate;
+    }
+
+    const assets = Array.isArray(data.assets) ? data.assets : [];
+    const apkAsset =
+      assets.find((a) => /arm64-v8a|aarch64/i.test(a.name || '') && /\.apk$/i.test(a.name || '')) ||
+      assets.find((a) => /\.apk$/i.test(a.name || ''));
+
+    if (!apkAsset?.browser_download_url) {
+      return hubUpdate;
+    }
+
+    return {
+      currentVersion: cleanCurrent,
+      latestVersion: cleanTag,
+      updateAvailable: true,
+      releaseName: data.name || `OpenArt Hub ${rawTag}`,
+      releaseNotes: data.body || 'Ny versjon av OpenArt Hub.',
+      publishedAt: data.published_at || new Date().toISOString(),
+      downloadUrl: apkAsset.browser_download_url,
+      assetName: apkAsset.name || `OpenArt.Hub_v${cleanTag}_arm64-v8a.apk`,
+    };
+  } catch {
+    return hubUpdate;
+  }
+};
+
+/**
+ * Merges live Android PackageManager install status, versionName & versionCode into the catalog list
  * so installing/updating an APK via the Android package installer immediately updates the UI.
  */
 export const mergeAndroidInstallState = (apps: AppReleaseInfo[]): AppReleaseInfo[] => {
@@ -128,6 +301,8 @@ export const mergeAndroidInstallState = (apps: AppReleaseInfo[]): AppReleaseInfo
         };
       }
       const installedVer = bridge.getInstalledVersion(pkg) || app.latest_version;
+      const installedCode = bridge.getInstalledVersionCode?.(pkg) ?? -1;
+      const catalogCode = app.android_version_code ?? 0;
       // Strip trailing device/channel suffixes (e.g. Blender's "5.3.1 (S24 Ultra)")
       const cleanInstalled = installedVer.replace(/^v/i, '').trim().split(/\s+/)[0] || '';
       const cleanLatest = (app.latest_version || '').replace(/^v/i, '').trim().split(/\s+/)[0] || '';
@@ -135,9 +310,11 @@ export const mergeAndroidInstallState = (apps: AppReleaseInfo[]): AppReleaseInfo
       const hasUpdate =
         Boolean(app.native_download_url) &&
         !isPlanned &&
-        cleanLatest.length > 0 &&
-        cleanInstalled !== cleanLatest &&
-        isNewerVersion(cleanLatest, cleanInstalled);
+        (catalogCode > 0 && installedCode > 0
+          ? catalogCode > installedCode
+          : cleanLatest.length > 0 &&
+            cleanInstalled !== cleanLatest &&
+            isNewerVersion(cleanLatest, cleanInstalled));
 
       return {
         ...app,

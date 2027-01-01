@@ -241,6 +241,23 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
+    fun getInstalledVersionCode(pkg: String): Long {
+      if (pkg.isBlank()) return -1L
+      return try {
+        @Suppress("DEPRECATION")
+        val info = packageManager.getPackageInfo(pkg, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+          info.longVersionCode
+        } else {
+          @Suppress("DEPRECATION")
+          info.versionCode.toLong()
+        }
+      } catch (_: Throwable) {
+        -1L
+      }
+    }
+
+    @JavascriptInterface
     fun openApp(pkg: String): Boolean {
       if (pkg.isBlank()) return false
       return try {

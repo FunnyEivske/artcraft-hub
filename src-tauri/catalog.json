@@ -340,6 +340,26 @@
     }
   },
   {
+    "id": "blockbench",
+    "name": "Blockbench",
+    "alternative_to": "Low-poly 3D & Minecraft Modeling",
+    "category": "3D & Animasjon",
+    "suites": ["creative"],
+    "description_no": "Populært åpen kildekode-verktøy for low-poly 3D-modellering, UV-mapping, teksturering og animasjon (GPL-3.0).",
+    "description_en": "Popular open-source low-poly 3D modeling, UV mapping, texturing, and animation editor (GPL-3.0).",
+    "file_types": [".bbmodel", ".obj", ".gltf", ".glb", ".json"],
+    "color_accent": "#3e90ff",
+    "icon_name": "Box",
+    "repo": "JannisX11/blockbench",
+    "homepage": "https://www.blockbench.net/",
+    "supports_web_wasm": false,
+    "android": {
+      "package_name": "com.openart.blockbench",
+      "stylus_optimized": true,
+      "apk_channel": "openart-android"
+    }
+  },
+  {
     "id": "krita",
     "name": "Krita",
     "alternative_to": "Corel Painter & Clip Studio",

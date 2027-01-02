@@ -13,7 +13,7 @@ import {
   SystemInfo,
 } from '../types';
 
-export const HUB_FALLBACK_VERSION = '2.0.5';
+export const HUB_FALLBACK_VERSION = '2.0.6';
 
 export const isTauri = (): boolean => {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -66,6 +66,7 @@ const MOCK_RELEASES: AppReleaseInfo[] = [
   makeMock('deckcraft', 'DeckCraft', 'Presentasjon', '#ea580c', 'Dynamiske presentasjoner og PPTX/PDF-eksport.', ['.pptx', '.pdf'], ['office'], { has_web_app: true }),
   makeMock('gridcraft', 'GridCraft', 'Regneark & Data', '#16a34a', 'Regneark med formelmotor og XLSX/CSV.', ['.xlsx', '.csv'], ['office'], { has_web_app: true }),
   makeMock('blender', 'Blender', '3D & Animasjon', '#ea580c', '3D-modellering, sculpting, rigging og rendering.', ['.blend', '.fbx', '.obj', '.gltf'], ['creative'], { latest_version: 'v4.3.2' }),
+  makeMock('blockbench', 'Blockbench', '3D & Low-Poly', '#3e90ff', 'Low-poly 3D-modellering, teksturering og animasjon.', ['.bbmodel', '.obj', '.gltf', '.glb', '.json'], ['creative'], { latest_version: 'v5.2.4', stylus_ready: true, android_package_name: 'com.openart.blockbench' }),
   makeMock('krita', 'Krita', 'Digital Maling', '#0284c7', 'Profesjonell digital maling med Android- og stylus-støtte.', ['.kra', '.ora', '.psd', '.png'], ['creative'], { latest_version: 'v5.2.9', stylus_ready: true, android_package_name: 'org.krita' }),
   makeMock('audacity', 'Audacity', 'Lyd & Tale', '#2563eb', 'Åpen lydredigerer for opptak og podkast.', ['.aup3', '.wav', '.mp3'], ['creative', 'video'], { latest_version: 'v4.0.1' }),
   makeMock('sysmocap', 'SysMocap', 'VTuber & Mocap', '#06b6d4', 'Sanntids 3D-motion capture via webkamera.', ['.vrm', '.bvh'], ['vtuber'], { latest_version: 'v0.3.3' }),

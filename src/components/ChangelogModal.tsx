@@ -17,7 +17,7 @@ interface ChangelogModalProps {
 }
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({
-  version = '2.0.5',
+  version = '2.0.6',
   onClose,
   onOpenOnboarding,
 }) => {
@@ -66,13 +66,13 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({
             <span className="font-semibold text-ui-text flex items-center gap-2 text-sm">
               <Sparkles className="w-4 h-4 text-ui-accent" />
               {isNorwegian
-                ? 'Nyheter i OpenArt Hub v2.0.5'
-                : 'What’s new in OpenArt Hub v2.0.5'}
+                ? 'Nyheter i OpenArt Hub v2.0.6'
+                : 'What’s new in OpenArt Hub v2.0.6'}
             </span>
             <p className="text-xs text-ui-muted leading-relaxed">
               {isNorwegian
-                ? 'Material You 2-tone temaikoner for OpenArt Hub og alle 16 studioapper, 2-finger angre / 3-finger gjør om nettbrettgester i hele suiten, raskere og mer pålitelig Android-katalog med versionCode-oppdateringssjekk, og Oppdater-knapp rett på Hjem-skjermen.'
-                : 'Material You 2-tone themed icons for OpenArt Hub and all 16 studio apps, 2-finger undo / 3-finger redo tablet gestures across the entire suite, faster and more reliable Android catalog refresh with versionCode update checks, and an Update button right on Home.'}
+                ? 'Blockbench (low-poly 3D-modellering, GPL-3.0) er nå lagt til for både PC og Android (19 klare nettbrettapper totalt!) med egen Lenovo Precision Pen 2-gestmotor, håndflateavvisning, penntrykk og sideknapp-meny.'
+                : 'Blockbench (low-poly 3D modeling, GPL-3.0) is now available on both desktop and Android (19 ready tablet apps total!) with our Lenovo Precision Pen 2 gesture engine, palm rejection, pen pressure, and barrel-button mode pill.'}
             </p>
           </div>
 

@@ -40,6 +40,7 @@ const VIVID_COLORS: Record<string, string> = {
   deckcraft: '#ea580c',
   gridcraft: '#16a34a',
   blender: '#ea580c',
+  blockbench: '#3e90ff',
   krita: '#0284c7',
   audacity: '#2563eb',
   obs: '#3b82f6',
@@ -51,6 +52,7 @@ const VIVID_COLORS: Record<string, string> = {
 
 const IMAGE_ICONS: Record<string, { src: string; fallback?: string; alt: string }> = {
   blender: { src: '/blender.png', fallback: '/blender.svg', alt: 'Blender' },
+  blockbench: { src: '/blockbench.png', alt: 'Blockbench' },
   krita: { src: '/krita.png', fallback: '/krita.svg', alt: 'Krita' },
   audacity: { src: '/audacity.svg', fallback: '/audacity.png', alt: 'Audacity' },
   obs: { src: '/obs.svg', alt: 'OBS Studio' },

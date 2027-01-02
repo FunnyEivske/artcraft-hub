@@ -125,10 +125,11 @@ mod tests {
     #[test]
     fn android_catalog_loads_valid_entries() {
         let entries = catalog::load_embedded_android_catalog();
-        assert_eq!(entries.len(), 18, "expected Krita + Blender Android + all 16 native ArtCraft apps");
+        assert_eq!(entries.len(), 19, "expected Krita + Blender + Blockbench + all 16 native ArtCraft apps");
         let expected_ids = [
             "krita",
             "blender",
+            "blockbench",
             "vectorcraft",
             "photocraft",
             "anicraft",
@@ -157,6 +158,10 @@ mod tests {
                 assert!(entry.stylus_ready);
             } else if id == "blender" {
                 assert_eq!(entry.package_name, "org.blender.blender");
+                assert!(entry.apk_url.is_some());
+                assert!(entry.stylus_ready);
+            } else if id == "blockbench" {
+                assert_eq!(entry.package_name, "com.openart.blockbench");
                 assert!(entry.apk_url.is_some());
                 assert!(entry.stylus_ready);
             } else {

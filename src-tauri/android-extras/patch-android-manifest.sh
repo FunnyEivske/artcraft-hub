@@ -75,6 +75,7 @@ for perm_name in [
 packages = [
     "org.krita",
     "org.blender.blender",
+    "com.openart.blockbench",
     "com.openart.vectorcraft",
     "com.openart.photocraft",
     "com.openart.anicraft",

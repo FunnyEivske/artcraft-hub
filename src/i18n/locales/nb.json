@@ -284,6 +284,7 @@
   },
   "appDescriptions": {
     "photocraft": "Profesjonell RAW-bildebehandling, fargegradering og ikke-destruktiv pikselredigering.",
+    "blockbench": "Low-poly 3D-modellering, UV-mapping, teksturering og animasjon (GPL-3.0) med støtte for Lenovo-penn på nettbrett.",
     "vectorcraft": "Presisjonsgrafikk, vektorkurver, merkevarebygging, illustrasjon og SVG-arbeidsflyt.",
     "filmcraft": "Tidslinjebasert videoredigering, klipping, flersporsmontasje og fargekorrigering.",
     "lightcraft": "Lynrask RAW-fremkalling, katalogisering, batch-eksport og fotobibliotek.",
@@ -326,6 +327,7 @@
     "deckcraft": "Presentasjon",
     "gridcraft": "Regneark & Data",
     "blender": "3D & Animasjon",
+    "blockbench": "3D & Low-Poly",
     "krita": "Digital Maling",
     "audacity": "Lyd & Tale",
     "sysmocap": "VTuber & Mocap",

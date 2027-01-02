@@ -284,6 +284,7 @@
   },
   "appDescriptions": {
     "photocraft": "Professional RAW photo editor, non-destructive color grading and image retouching.",
+    "blockbench": "Low-poly 3D modeling, UV mapping, texturing, and animation (GPL-3.0) with Lenovo stylus support on tablets.",
     "vectorcraft": "Precision vector illustration, typography, icon design and SVG workflows.",
     "filmcraft": "Timeline-based non-linear video editor for editing, color grading and cutdowns.",
     "lightcraft": "High-throughput RAW cataloging, library batch management and image curation.",
@@ -326,6 +327,7 @@
     "deckcraft": "Slides & Presentation",
     "gridcraft": "Spreadsheet & Data",
     "blender": "3D & Animation",
+    "blockbench": "3D & Low-Poly",
     "krita": "Digital Painting",
     "audacity": "Audio & Voice",
     "sysmocap": "VTuber & MoCap",

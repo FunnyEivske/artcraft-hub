@@ -145,6 +145,10 @@ const AppMenu: React.FC<{
       ? isTablet
         ? 'https://github.com/Wanderson-Magalhaes/blender_for_android/releases'
         : 'https://www.blender.org/download/releases/'
+      : app.app_id === 'blockbench'
+      ? isTablet
+        ? 'https://github.com/FunnyEivske/blockbench-android/releases'
+        : 'https://github.com/JannisX11/blockbench/releases'
       : app.app_id === 'krita'
       ? 'https://krita.org/en/download/'
       : app.app_id === 'audacity'

@@ -40,7 +40,7 @@ const FILTER_PILLS: FilterPill[] = [
   { id: 'photo', labelKey: 'toolboxes.photo.title', fallback: 'Photo', appIds: ['photocraft', 'lightcraft'] },
   { id: 'painting', labelKey: 'mediaTypes.painting', fallback: 'Painting', appIds: ['krita', 'anicraft'] },
   { id: 'vector', labelKey: 'mediaTypes.vector', fallback: 'Vector', appIds: ['vectorcraft', 'figcraft'] },
-  { id: '3d', labelKey: 'mediaTypes.threeD', fallback: '3D', appIds: ['blender', 'cadcraft', 'texturecraft', 'materialcraft'] },
+  { id: '3d', labelKey: 'mediaTypes.threeD', fallback: '3D', appIds: ['blender', 'blockbench', 'cadcraft', 'texturecraft', 'materialcraft'] },
   {
     id: 'office',
     labelKey: 'toolboxes.layout.title',
